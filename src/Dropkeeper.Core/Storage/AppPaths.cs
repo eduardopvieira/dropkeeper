@@ -14,6 +14,28 @@ public static class AppPaths
     public static string LogDir => Path.Combine(DataDir, "logs");
     public static string CoverCacheDir => Path.Combine(DataDir, "covers");
 
+    private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
+
+    /// <summary>Creates the data directory (owner-only on Linux) and returns it. Call once at startup.</summary>
+    public static string EnsureDataDir()
+    {
+        var dir = DataDir;
+        EnsurePrivateDirectory(dir);
+        return dir;
+    }
+
+    /// <summary>Creates <paramref name="dir"/>; outside Windows it is made (or tightened to) 0700.</summary>
+    internal static void EnsurePrivateDirectory(string dir)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(dir);
+            return;
+        }
+        Directory.CreateDirectory(dir, OwnerOnly);
+        if (File.GetUnixFileMode(dir) != OwnerOnly) File.SetUnixFileMode(dir, OwnerOnly);
+    }
+
     private static string DefaultDataDir()
     {
         if (OperatingSystem.IsWindows())

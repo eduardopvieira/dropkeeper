@@ -10,7 +10,7 @@ namespace Dropkeeper.Core.Storage;
 public sealed class ProcessRunner : IProcessRunner
 {
     public async Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(
-        string file, IReadOnlyList<string> args, string? stdin)
+        string file, IReadOnlyList<string> args, string? stdin, CancellationToken ct = default)
     {
         var psi = new ProcessStartInfo(file)
         {
@@ -39,7 +39,15 @@ public sealed class ProcessRunner : IProcessRunner
             try { process.StandardInput.Close(); } catch (IOException) { }
         }
 
-        await process.WaitForExitAsync();
+        try
+        {
+            await process.WaitForExitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { /* already exited */ }
+            throw;
+        }
         return (process.ExitCode, await outTask, await errTask);
     }
 }

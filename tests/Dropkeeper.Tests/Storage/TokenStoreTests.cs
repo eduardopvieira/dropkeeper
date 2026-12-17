@@ -16,7 +16,7 @@ public class TokenStoreTests
     {
         public List<Call> Calls { get; } = [];
 
-        public Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(string file, IReadOnlyList<string> args, string? stdin)
+        public Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(string file, IReadOnlyList<string> args, string? stdin, CancellationToken ct = default)
         {
             Calls.Add(new Call(file, [.. args], stdin));
             return Task.FromResult(reply?.Invoke(args) ?? (0, "", ""));
@@ -131,7 +131,7 @@ public class TokenStoreTests
 
     private sealed class ThrowingRunner : IProcessRunner
     {
-        public Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(string file, IReadOnlyList<string> args, string? stdin)
+        public Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(string file, IReadOnlyList<string> args, string? stdin, CancellationToken ct = default)
             => throw new System.ComponentModel.Win32Exception(2, "No such file");
     }
 }
