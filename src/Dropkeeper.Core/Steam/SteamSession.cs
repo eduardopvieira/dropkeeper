@@ -10,16 +10,24 @@ namespace Dropkeeper.Core.Steam;
 
 internal enum ResumeOutcome { LoggedIn, DeleteAndNeedsLogin, Retry }
 
+internal enum LogOffOutcome { Stop, BlockedAndReconnect, Reconnect }
+
 /// <summary>
 /// One SteamKit2 connection. A dedicated thread pumps the <see cref="CallbackManager"/>; every
 /// callback (and so every event) runs on that thread. While a login is wanted, any disconnect is
-/// followed by a reconnect after <see cref="Backoff"/>. The games played are not re-declared after
+/// followed by a reconnect after <see cref="Backoff"/>, except when another session replaced ours. The games played are not re-declared after
 /// a reconnect: the Farmer does that.
 /// </summary>
 public sealed class SteamSession : ISteamSession
 {
     private static readonly TimeSpan AccessTokenMargin = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan RevokeTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Fixed, non-IP login ID. SteamKit's default is derived from the local address, the same one the
+    /// user's own Steam client derives; two sessions with one ID kick each other (LogonSessionReplaced).
+    /// </summary>
+    private const uint LoginId = 0x44524B50; // "DRKP"
 
     private readonly ITokenStore _store;
     private readonly ILogger _log;
@@ -79,6 +87,17 @@ public sealed class SteamSession : ISteamSession
         EResult.OK => ResumeOutcome.LoggedIn,
         EResult.InvalidPassword or EResult.AccessDenied or EResult.Expired or EResult.Revoked => ResumeOutcome.DeleteAndNeedsLogin,
         _ => ResumeOutcome.Retry,
+    };
+
+    /// <summary>
+    /// What to do after Steam logs us off. A replaced session stops (reconnecting would kick the other
+    /// session again, forever); the user playing elsewhere blocks farming and reconnects; anything else reconnects.
+    /// </summary>
+    internal static LogOffOutcome HandleLoggedOffResult(EResult result) => result switch
+    {
+        EResult.LogonSessionReplaced => LogOffOutcome.Stop,
+        EResult.LoggedInElsewhere => LogOffOutcome.BlockedAndReconnect,
+        _ => LogOffOutcome.Reconnect,
     };
 
     public async Task<bool> TryResumeAsync(CancellationToken ct)
@@ -187,8 +206,8 @@ public sealed class SteamSession : ISteamSession
             }
         }
 
-        ForgetLogin();
-        await _store.DeleteAsync();
+        await ForgetAndDeleteLoginAsync();
+        SetPlayingBlocked(false);
         if (_client.IsConnected)
         {
             _user.LogOff();
@@ -204,7 +223,7 @@ public sealed class SteamSession : ISteamSession
         _wantOnline = false;
         _client.Disconnect();
         if (Thread.CurrentThread != _loop) await Task.Run(() => _loop.Join(TimeSpan.FromSeconds(5)));
-        _tokenGate.Dispose();
+        // _tokenGate is not disposed: a late RejectLoginAsync may still wait on it (no wait handle is allocated).
     }
 
     // ---- connection and logon ----
@@ -248,6 +267,7 @@ public sealed class SteamSession : ISteamSession
             Username = login.AccountName,
             AccessToken = login.RefreshToken,
             ShouldRememberPassword = true,
+            LoginID = LoginId,
         });
     }
 
@@ -268,7 +288,7 @@ public sealed class SteamSession : ISteamSession
             try
             {
                 _callbacks.RunWaitCallbacks(TimeSpan.FromSeconds(1));
-                if (Interlocked.Exchange(ref _newItemsPending, 0) == 1) NewItemsReceived?.Invoke();
+                if (Interlocked.Exchange(ref _newItemsPending, 0) == 1) Raise(() => NewItemsReceived?.Invoke(), nameof(NewItemsReceived));
             }
             catch (Exception ex)
             {
@@ -309,8 +329,10 @@ public sealed class SteamSession : ISteamSession
             case ResumeOutcome.LoggedIn:
                 _log.LogInformation("Logged on to Steam as {Account}", _login?.AccountName);
                 _backoff.Reset();
-                SetStatus(SessionStatus.LoggedIn);
+                // Status is set before the awaiter resumes; the event is raised after, so a throwing subscriber can't hang it.
+                var changed = ChangeStatus(SessionStatus.LoggedIn);
                 _loggedOn.TrySetResult(true);
+                if (changed) RaiseStatusChanged(SessionStatus.LoggedIn);
                 break;
             case ResumeOutcome.DeleteAndNeedsLogin:
                 _log.LogWarning("Steam rejected the stored login ({Result}); deleting it", cb.Result);
@@ -327,24 +349,56 @@ public sealed class SteamSession : ISteamSession
     private async Task RejectLoginAsync(TaskCompletionSource<bool> loggedOn)
     {
         _wantOnline = false;
-        ForgetLogin();
         try
         {
-            await _store.DeleteAsync();
+            await ForgetAndDeleteLoginAsync();
         }
         catch (Exception ex)
         {
             _log.LogError(ex, "Could not delete the rejected login");
         }
-        SetStatus(SessionStatus.NeedsLogin);
+        var changed = ChangeStatus(SessionStatus.NeedsLogin);
         loggedOn.TrySetResult(false);
+        if (changed) RaiseStatusChanged(SessionStatus.NeedsLogin);
+        SetPlayingBlocked(false);
+    }
+
+    /// <summary>
+    /// Forgets and deletes the login under the token gate, so a refresh-token renewal in flight in
+    /// <see cref="GetAccessTokenAsync"/> finishes (and saves) first and is then deleted, never written back.
+    /// </summary>
+    private async Task ForgetAndDeleteLoginAsync()
+    {
+        await _tokenGate.WaitAsync();
+        try
+        {
+            ForgetLogin();
+            await _store.DeleteAsync();
+        }
+        finally
+        {
+            _tokenGate.Release();
+        }
     }
 
     private void OnLoggedOff(SteamUser.LoggedOffCallback cb)
     {
         _log.LogWarning("Logged off by Steam ({Result})", cb.Result);
-        if (cb.Result == EResult.LoggedInElsewhere) SetPlayingBlocked(true);
-        if (_wantOnline) _client.Disconnect(); // OnDisconnected reconnects with backoff
+        switch (HandleLoggedOffResult(cb.Result))
+        {
+            case LogOffOutcome.Stop:
+                // Keep the token; OnDisconnected reports Disconnected. The app may resume later via TryResumeAsync.
+                _wantOnline = false;
+                _client.Disconnect();
+                break;
+            case LogOffOutcome.BlockedAndReconnect:
+                SetPlayingBlocked(true);
+                if (_wantOnline) _client.Disconnect(); // OnDisconnected reconnects with backoff
+                break;
+            default:
+                if (_wantOnline) _client.Disconnect(); // OnDisconnected reconnects with backoff
+                break;
+        }
     }
 
     private void OnPlayingSessionState(SteamUser.PlayingSessionStateCallback cb) => SetPlayingBlocked(cb.PlayingBlocked);
@@ -353,16 +407,36 @@ public sealed class SteamSession : ISteamSession
 
     private void SetStatus(SessionStatus status)
     {
-        if (_status == status) return;
-        _status = status;
-        StatusChanged?.Invoke(status);
+        if (ChangeStatus(status)) RaiseStatusChanged(status);
     }
+
+    private bool ChangeStatus(SessionStatus status)
+    {
+        if (_status == status) return false;
+        _status = status;
+        return true;
+    }
+
+    private void RaiseStatusChanged(SessionStatus status) => Raise(() => StatusChanged?.Invoke(status), nameof(StatusChanged));
 
     private void SetPlayingBlocked(bool blocked)
     {
         if (_playingBlocked == blocked) return;
         _playingBlocked = blocked;
-        PlayingBlockedChanged?.Invoke(blocked);
+        Raise(() => PlayingBlockedChanged?.Invoke(blocked), nameof(PlayingBlockedChanged));
+    }
+
+    /// <summary>Subscriber exceptions are logged, never propagated into session logic.</summary>
+    private void Raise(Action raise, string eventName)
+    {
+        try
+        {
+            raise();
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "{Event} subscriber failed", eventName);
+        }
     }
 
     private void RememberLogin(StoredLogin login)

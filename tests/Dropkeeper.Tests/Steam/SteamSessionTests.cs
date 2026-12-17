@@ -23,4 +23,19 @@ public class SteamSessionTests
     [Fact]
     public void TryResume_Ok_IsLoggedIn() =>
         Assert.Equal(ResumeOutcome.LoggedIn, SteamSession.HandleLogOnResult(EResult.OK));
+
+    [Fact]
+    public void LoggedOff_SessionReplaced_Stops() =>
+        Assert.Equal(LogOffOutcome.Stop, SteamSession.HandleLoggedOffResult(EResult.LogonSessionReplaced));
+
+    [Fact]
+    public void LoggedOff_LoggedInElsewhere_BlockedAndReconnects() =>
+        Assert.Equal(LogOffOutcome.BlockedAndReconnect, SteamSession.HandleLoggedOffResult(EResult.LoggedInElsewhere));
+
+    [Theory]
+    [InlineData(EResult.ServiceUnavailable)]
+    [InlineData(EResult.TryAnotherCM)]
+    [InlineData(EResult.Fail)]
+    public void LoggedOff_Other_ReconnectsWithBackoff(EResult result) =>
+        Assert.Equal(LogOffOutcome.Reconnect, SteamSession.HandleLoggedOffResult(result));
 }
