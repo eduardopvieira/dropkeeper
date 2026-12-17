@@ -1,0 +1,66 @@
+# Fase 0: resultados do probe (GO/NO-GO)
+
+## Como rodar a Fase 0
+
+Rode na raiz do repositorio, no WSL ou no Windows. Em todo shell novo:
+
+```bash
+export PATH=$HOME/.dotnet:$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1
+```
+
+Comandos:
+
+```bash
+dotnet run --project src/Dropkeeper.Probe -- login
+dotnet run --project src/Dropkeeper.Probe -- badges
+dotnet run --project src/Dropkeeper.Probe -- idle multi 60
+dotnet run --project src/Dropkeeper.Probe -- idle solo <appid> 120
+```
+
+Notas:
+
+- `login` mostra o QR no terminal; escaneie com o app Steam no celular. A senha nunca e pedida.
+- No WSL o Secret Service (`secret-tool`) pode nao existir. Nesse caso o probe avisa
+  "armazenamento de token NAO e persistente" e pede o QR a cada execucao; isso e aceitavel para o teste
+  (o item 1, retomada sem QR, so pode ser verificado onde o armazenamento e persistente, como no Windows).
+- `badges` grava o HTML cru em `probe-out/` (ignorado pelo git). Esses arquivos contem SteamID e nome do perfil:
+  nao os commite sem anonimizar.
+- Ctrl+C limpa os jogos declarados e encerra a sessao antes de sair.
+- Cada linha do console tem timestamp. Tokens e cookies nunca sao impressos.
+
+## Checklist
+
+### 1. Login por QR funciona e o `badges` roda numa segunda execucao sem QR (retomada do token)
+
+- Resultado (OK / FALHOU):
+- Observacoes:
+
+### 2. `badges` lista os mesmos jogos e quantidades de cartas do navegador
+
+- Resultado (OK / FALHOU):
+- Diferencas encontradas:
+
+### 3. `idle multi 60`: o perfil mostra "Em jogo" e as horas dos jogos acumulando crescem cerca de 1 h
+
+- Resultado (OK / FALHOU):
+- Horas antes / depois:
+- Observacoes:
+
+### 4. `idle solo <jogo pronto> 120`: pelo menos uma carta cai
+
+- Resultado (OK / FALHOU):
+- Jogo (appid):
+- Cartas antes / depois:
+- `NewItemsReceived` disparou? (sim / nao):
+
+### 5. Durante o `idle solo`, abrir um jogo real no PC mostra o aviso da Steam; ao confirmar, o probe loga `PlayingBlocked=true`; ao fechar o jogo, `false`
+
+- Resultado (OK / FALHOU):
+- Observacoes:
+
+## Gate
+
+Se o item 3 ou o 4 falhar, parar o plano e avisar (alternativa: abordagem B com processos Steamworks).
+Se o 4 passar mas `NewItemsReceived` nunca disparar, seguir em frente (o polling de 15 min cobre) e anotar aqui.
+
+- Decisao (GO / NO-GO):
