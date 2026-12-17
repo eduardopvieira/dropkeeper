@@ -6,7 +6,7 @@
 
 **Architecture:** `Dropkeeper.Core` has no UI dependency. It holds the pure farm planner, the badge HTML parser, the token stores, the SteamKit2 session wrapper and the `Farmer` loop. `Dropkeeper.App` (Avalonia, MVVM) holds the windows and the tray icon. `Dropkeeper.Probe` is a console app for the Phase 0 go/no-go test on the real account. The `Farmer` works only through interfaces (`ISteamSession`, `IBadgeSource`), so it can be tested with fakes and a fake clock.
 
-**Tech Stack:** .NET 10 (LTS), C# with nullable enabled, SteamKit2 3.5.0, HtmlAgilityPack 1.13.1, Avalonia 12.2.2 (Fluent theme), CommunityToolkit.Mvvm 8.4.2, QRCoder 1.9.0, xunit.v3 4.0.4, Microsoft.Extensions.TimeProvider.Testing 11.1.0.
+**Tech Stack:** .NET 10 (LTS), C# with nullable enabled, SteamKit2 3.5.0, HtmlAgilityPack 1.13.1, Avalonia 12.2.2 (Fluent theme), CommunityToolkit.Mvvm 8.4.2, QRCoder 1.9.0, xunit.v3 4.0.4, Microsoft.Extensions.Logging.Abstractions (for `ILogger`), Microsoft.Extensions.TimeProvider.Testing 11.1.0.
 
 **Spec:** `docs/superpowers/specs/2026-12-17-dropkeeper-design.md`
 
@@ -39,7 +39,7 @@
 **Files:**
 - Create: `Dropkeeper.sln`, `Directory.Build.props`, `Directory.Packages.props` (central package versions; pin every version listed in Tech Stack)
 - Create: `src/Dropkeeper.Core/Dropkeeper.Core.csproj`, `src/Dropkeeper.App/Dropkeeper.App.csproj` (Avalonia desktop app), `tests/Dropkeeper.Tests/Dropkeeper.Tests.csproj` (xunit.v3)
-- Create: `README.md`, `LICENSE` (MIT, copyright 2026 Eduardo Vieira), `.github/workflows/ci.yml`
+- Create: `README.md`, `LICENSE` (MIT, copyright 2026 eduardopvieira), `.github/workflows/ci.yml`
 - Modify: `.gitignore` (add `.dotnet/`, `publish/`, `TestResults/`)
 - Modify: `docs/superpowers/specs/2026-12-17-dropkeeper-design.md` (".NET 8 (LTS)" becomes ".NET 10 (LTS)")
 - Test: `tests/Dropkeeper.Tests/SmokeTests.cs`
@@ -237,7 +237,7 @@ The commands are subcommands of `dotnet run --project src/Dropkeeper.Probe --`:
   3. `idle multi 60`: the profile shows "In-Game", and the hours of the accumulating games grow by about 1 h.
   4. `idle solo <ready game> 120`: at least one card drops. Note whether `NewItemsReceived` fired.
   5. During `idle solo`, opening a real game on the PC shows the Steam prompt; after confirming, the probe logs `PlayingBlocked=true`, and after closing the game it logs `false`.
-- [ ] **Step 3: Gate.** If 3 or 4 fails, **stop the plan** and report to the user. The fallback is approach B behind `IIdleDriver`, which needs a new plan. If 4 passes but `NewItemsReceived` never fires, keep going (the 15-min polling covers it) and note it.
+- [ ] **Step 3: Gate.** If 3 or 4 fails, **stop the plan** and report to the user. The fallback is approach B: another implementation of the "declare games" seam (`ISteamSession.SetGamesPlayedAsync`, the spec's `IIdleDriver`) using Steamworks processes, which needs a new plan. If 4 passes but `NewItemsReceived` never fires, keep going (the 15-min polling covers it) and note it.
 - [ ] **Step 4:** Anonymize the saved HTML (replace the SteamID, persona name and avatar URLs) and make it the Task 3 fixtures. Run `dotnet test --filter BadgeParserTests`. Expected: PASS. Fix the selectors in `BadgeParser` if needed.
 - [ ] **Step 5: Commit.** `git commit -m "test: probe da Fase 0, resultados e fixtures reais"`
 
@@ -304,7 +304,7 @@ Behavior:
 - Produces:
   - `public interface INotifier { void Show(string title, string message); }`. Linux runs `notify-send` and ignores a missing binary. Windows is the builder's choice (WinRT toast or the tray balloon), with no extra NuGet that phones home.
   - `public static class TrayState { public static (string IconAsset, string Tooltip) For(FarmerStatus s); }` maps the 5 icons. `PlayingElsewhere` uses `tray-playing`, `PausedByUser` uses `tray-paused`, and `NeedsLogin`/`Error` use `tray-login`.
-  - `LoginViewModel(ISteamSession session)` with `[ObservableProperty] Bitmap? QrImage` (made with QRCoder `PngByteQRCode` from the challenge URL), `[ObservableProperty] string StatusText`, `bool PersistenceWarning` (true when `ITokenStore.IsPersistent == false`), and `IAsyncRelayCommand StartCommand`.
+  - `LoginViewModel(ISteamSession session, ITokenStore store)` with `[ObservableProperty] Bitmap? QrImage` (made with QRCoder `PngByteQRCode` from the challenge URL), `[ObservableProperty] string StatusText`, `bool PersistenceWarning` (true when `ITokenStore.IsPersistent == false`), and `IAsyncRelayCommand StartCommand`.
 - App lifetime: `ShutdownMode = OnExplicitShutdown`. Closing a window cancels the close and hides it, unless no tray is available (`TrayIcon` not supported); then it minimizes. The tray menu has "Abrir", "Pausar"/"Continuar" (the label follows the status) and "Sair". "Sair" calls `SetGamesPlayedAsync([])`, disposes the session and shuts down. The tray icon updates from `Farmer.Changed`.
 - Startup: build the token store and session, then `TryResumeAsync`. On success show the main window; on failure show `LoginWindow`. When the QR login succeeds, open the main window. Start `Farmer.RunAsync` once logged in.
 - On `Done`, notify "Todas as cartas foram coletadas". On `NeedsLogin` after having been logged in, notify "Faça login de novo" and show `LoginWindow`.
