@@ -1,0 +1,170 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Dropkeeper.App.Resources;
+using Dropkeeper.App.Services;
+using Dropkeeper.Core.Farming;
+using Dropkeeper.Core.Steam;
+
+namespace Dropkeeper.App.ViewModels;
+
+/// <summary>
+/// The main window: status, card count and the game list, fed by the Farmer's snapshots (raised on the UI
+/// thread). Opening the other windows and going back to the QR are left to the shell through events.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly Farmer _farmer;
+    private readonly ISteamSession _session;
+    private readonly CoverCache _covers;
+    private readonly Dictionary<uint, GameRowViewModel> _rows = [];
+
+    public MainViewModel(Farmer farmer, ISteamSession session, CoverCache covers)
+    {
+        _farmer = farmer;
+        _session = session;
+        _covers = covers;
+        _farmer.Changed += Apply;
+        Apply(farmer.Current);
+    }
+
+    /// <summary>Raised on the UI thread after "Sair da conta" logged out: the shell shows the QR again.</summary>
+    public event Action? LoggedOut;
+
+    public event Action? OpenBlocklistRequested;
+    public event Action? OpenSettingsRequested;
+
+    public ObservableCollection<GameRowViewModel> Games { get; } = [];
+
+    [ObservableProperty]
+    public partial string StatusText { get; private set; } = "";
+
+    /// <summary>Theme key of the status dot.</summary>
+    [ObservableProperty]
+    public partial string StatusBrushKey { get; private set; } = "Neutral";
+
+    [ObservableProperty]
+    public partial string CardsText { get; private set; } = "";
+
+    [ObservableProperty]
+    public partial string AccountName { get; private set; } = "";
+
+    /// <summary>
+    /// The user's own pause. Tracked here, not read from the Farmer status, because an error or an expired
+    /// login outranks the pause there.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PauseLabel))]
+    public partial bool IsPaused { get; private set; }
+
+    public string PauseLabel => IsPaused ? Strings.TrayResume : Strings.TrayPause;
+
+    /// <summary>A short message after an action failed; cleared by the next action.</summary>
+    [ObservableProperty]
+    public partial string? ErrorText { get; private set; }
+
+    /// <summary>Pauses or resumes farming; used by the button and by the tray menu.</summary>
+    public void SetPaused(bool paused)
+    {
+        if (paused == IsPaused) return;
+        IsPaused = paused;
+        if (paused) _farmer.Pause();
+        else _farmer.Resume();
+    }
+
+    [RelayCommand]
+    private void PauseResume() => SetPaused(!IsPaused);
+
+    [RelayCommand]
+    private void RunNow(uint appId) => _farmer.RunNow(appId);
+
+    [RelayCommand]
+    private void Block(uint appId)
+    {
+        try
+        {
+            _farmer.Block(appId);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ErrorText = Strings.ErrorSettingsBusy;
+            return;
+        }
+        ErrorText = null;
+        // Gone at once; the Farmer's next snapshot marks it blocked.
+        if (_rows.Remove(appId, out var row)) Games.Remove(row);
+    }
+
+    [RelayCommand]
+    private async Task LogoutAsync()
+    {
+        try
+        {
+            await _session.LogoutAsync();
+        }
+        catch (Exception)
+        {
+            ErrorText = Strings.ErrorLogout;
+            return;
+        }
+        ErrorText = null;
+        LoggedOut?.Invoke();
+    }
+
+    [RelayCommand]
+    private void OpenBlocklist() => OpenBlocklistRequested?.Invoke();
+
+    [RelayCommand]
+    private void OpenSettings() => OpenSettingsRequested?.Invoke();
+
+    internal void Apply(FarmerSnapshot snapshot)
+    {
+        (StatusText, StatusBrushKey) = snapshot.Status switch
+        {
+            FarmerStatus.Farming => (Strings.StatusFarming, "Accent"),
+            FarmerStatus.Done => (Strings.StatusDone, "Accent"),
+            FarmerStatus.Connecting => (Strings.StatusConnecting, "AccentAccum"),
+            FarmerStatus.PausedByUser => (Strings.StatusPaused, "Warning"),
+            FarmerStatus.PlayingElsewhere => (Strings.StatusPlayingElsewhere, "Warning"),
+            FarmerStatus.NeedsLogin => (Strings.StatusNeedsLogin, "Danger"),
+            _ => (snapshot.ErrorMessage is { } error ? string.Format(Strings.ErrorFormat, error) : Strings.StatusError, "Danger"),
+        };
+        CardsText = snapshot.GameCount == 1
+            ? string.Format(Strings.CardsFormatOne, snapshot.TotalCards)
+            : string.Format(Strings.CardsFormat, snapshot.TotalCards, snapshot.GameCount);
+        AccountName = _session.AccountName ?? "";
+        UpdateRows(snapshot.Games.Where(g => g.State != GameRowState.Blocked).ToList());
+    }
+
+    /// <summary>Updates rows in place by app id (same instances, moved when the order changed).</summary>
+    private void UpdateRows(List<GameRow> rows)
+    {
+        var keep = rows.Select(r => r.AppId).ToHashSet();
+        for (var i = Games.Count - 1; i >= 0; i--)
+        {
+            if (keep.Contains(Games[i].AppId)) continue;
+            _rows.Remove(Games[i].AppId);
+            Games.RemoveAt(i);
+        }
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (_rows.TryGetValue(row.AppId, out var vm))
+            {
+                vm.Update(row);
+                var at = Games.IndexOf(vm);
+                if (at != i) Games.Move(at, i);
+            }
+            else
+            {
+                vm = new GameRowViewModel(row);
+                _rows[row.AppId] = vm;
+                Games.Insert(i, vm);
+                _ = LoadCoverAsync(vm);
+            }
+        }
+    }
+
+    private async Task LoadCoverAsync(GameRowViewModel row) => row.CoverPath = await _covers.GetPathAsync(row.AppId);
+}

@@ -70,7 +70,100 @@
   <data name="LoginPersistenceWarning" xml:space="preserve">
     <value>Não há cofre de senhas disponível: o login não será salvo e o QR será pedido toda vez que o Dropkeeper abrir.</value>
   </data>
-  <data name="MainPlaceholder" xml:space="preserve">
-    <value>Conectado à Steam.</value>
+  <data name="CardsFormat" xml:space="preserve">
+    <value>{0} em {1} jogos</value>
+  </data>
+  <data name="CardsFormatOne" xml:space="preserve">
+    <value>{0} em 1 jogo</value>
+  </data>
+  <data name="StatLabelStatus" xml:space="preserve">
+    <value>STATUS</value>
+  </data>
+  <data name="StatLabelCards" xml:space="preserve">
+    <value>CARTAS</value>
+  </data>
+  <data name="StateDropping" xml:space="preserve">
+    <value>dropando</value>
+  </data>
+  <data name="StateAccumulating" xml:space="preserve">
+    <value>acumulando</value>
+  </data>
+  <data name="StateQueued" xml:space="preserve">
+    <value>na fila</value>
+  </data>
+  <data name="RunNowTip" xml:space="preserve">
+    <value>Rodar agora</value>
+  </data>
+  <data name="BlockTip" xml:space="preserve">
+    <value>Bloquear</value>
+  </data>
+  <data name="MenuBlocklist" xml:space="preserve">
+    <value>Lista de bloqueio</value>
+  </data>
+  <data name="MenuSettings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="MenuLogout" xml:space="preserve">
+    <value>Sair da conta</value>
+  </data>
+  <data name="ErrorFormat" xml:space="preserve">
+    <value>Erro: {0}</value>
+  </data>
+  <data name="ErrorSettingsBusy" xml:space="preserve">
+    <value>Não foi possível salvar as configurações. Tente de novo.</value>
+  </data>
+  <data name="ErrorLogout" xml:space="preserve">
+    <value>Não foi possível sair da conta. Tente de novo.</value>
+  </data>
+  <data name="EmptyList" xml:space="preserve">
+    <value>Nenhum jogo com cartas para coletar.</value>
+  </data>
+  <data name="BlocklistTitle" xml:space="preserve">
+    <value>Dropkeeper — lista de bloqueio</value>
+  </data>
+  <data name="BlocklistEmpty" xml:space="preserve">
+    <value>Nenhum jogo bloqueado.</value>
+  </data>
+  <data name="BlocklistUnblock" xml:space="preserve">
+    <value>Desbloquear</value>
+  </data>
+  <data name="BlockedAppFallback" xml:space="preserve">
+    <value>App {0}</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Dropkeeper — configurações</value>
+  </data>
+  <data name="SettingsHours" xml:space="preserve">
+    <value>Horas até as cartas caírem</value>
+  </data>
+  <data name="SettingsHoursHint" xml:space="preserve">
+    <value>Jogos com menos horas acumulam tempo juntos antes de dropar sozinhos. 0 faz todos droparem sozinhos.</value>
+  </data>
+  <data name="SettingsIdle" xml:space="preserve">
+    <value>Nova verificação quando tudo acabar (horas)</value>
+  </data>
+  <data name="SettingsTheme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="SettingsThemeB" xml:space="preserve">
+    <value>B — Windows 11</value>
+  </data>
+  <data name="SettingsSave" xml:space="preserve">
+    <value>Salvar</value>
+  </data>
+  <data name="SettingsCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="GlyphMenu" xml:space="preserve">
+    <value>▾</value>
+  </data>
+  <data name="GlyphRunNow" xml:space="preserve">
+    <value>▶</value>
+  </data>
+  <data name="GlyphBlock" xml:space="preserve">
+    <value>⊘</value>
+  </data>
+  <data name="GlyphCards" xml:space="preserve">
+    <value>▣</value>
   </data>
 </root>

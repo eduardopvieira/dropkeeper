@@ -9,4 +9,15 @@
   <!-- Caution bar (Windows 11 caution yellow) and the dark text drawn on it. -->
   <SolidColorBrush x:Key="Warning" Color="#fce100" />
   <SolidColorBrush x:Key="OnWarning" Color="#1a1a1a" />
+  <!-- Text drawn on the Accent button. -->
+  <SolidColorBrush x:Key="OnAccent" Color="#0b1f08" />
+  <!-- Neutral state (queued, idle) and the empty track of a progress bar. -->
+  <SolidColorBrush x:Key="Neutral" Color="#aaaaaa" />
+  <SolidColorBrush x:Key="Track" Color="#3a3a3a" />
+  <!-- Errors and an expired login (Windows 11 critical, dark mode). -->
+  <SolidColorBrush x:Key="Danger" Color="#ff99a4" />
+  <!-- Pill backgrounds: "{Key}Soft" pairs with the state's foreground "{Key}". -->
+  <SolidColorBrush x:Key="AccentSoft" Color="#1f3d1b" />
+  <SolidColorBrush x:Key="AccentAccumSoft" Color="#16303d" />
+  <SolidColorBrush x:Key="NeutralSoft" Color="#333333" />
 </ResourceDictionary>

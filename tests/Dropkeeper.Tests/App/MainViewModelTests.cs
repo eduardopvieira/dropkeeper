@@ -1,0 +1,174 @@
+using System.Net;
+using Dropkeeper.App.Services;
+using Dropkeeper.App.ViewModels;
+using Dropkeeper.Core.Farming;
+using Dropkeeper.Core.Storage;
+using Dropkeeper.Tests.Fakes;
+using Xunit;
+
+namespace Dropkeeper.Tests.App;
+
+public sealed class MainViewModelTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateTempSubdirectory("dropkeeper-main").FullName;
+    private readonly FakeSteamSession _session = new();
+    private readonly StubHandler _covers = new(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) });
+    private readonly CoverCache _cache;
+    private readonly Farmer _farmer;
+
+    public MainViewModelTests()
+    {
+        _cache = new CoverCache(Path.Combine(_dir, "covers"), _covers);
+        _farmer = new Farmer(_session, new FakeBadgeSource(), new SettingsStore(SettingsPath), TimeProvider.System);
+    }
+
+    private string SettingsPath => Path.Combine(_dir, "settings.json");
+
+    public void Dispose()
+    {
+        _cache.Dispose();
+        Directory.Delete(_dir, true);
+    }
+
+    private static FarmerSnapshot Snapshot(FarmerStatus status, params GameRow[] rows) =>
+        new(status, rows, rows.Where(r => r.State != GameRowState.Blocked).Sum(r => r.CardsRemaining),
+            rows.Count(r => r.State != GameRowState.Blocked), 0, 0, null);
+
+    [Fact]
+    public async Task Snapshot_MapsRowsAndTexts()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+
+        vm.Apply(new FarmerSnapshot(FarmerStatus.Farming,
+            [
+                new GameRow(10, "Hollow Something", 3, 5, GameRowState.Dropping, 1),
+                new GameRow(20, "Outro Jogo", 4, 0.7, GameRowState.Accumulating, 0.35),
+                new GameRow(30, "Space Farm 3", 2, 0, GameRowState.Queued, 0),
+                new GameRow(40, "Bloqueado", 9, 0, GameRowState.Blocked, 0),
+            ], 87, 31, 1, 30, null));
+
+        Assert.Equal("87 em 31 jogos", vm.CardsText);
+        Assert.Equal("Coletando cartas", vm.StatusText);
+        Assert.Equal("fake", vm.AccountName);
+        Assert.Equal([10u, 20u, 30u], vm.Games.Select(g => g.AppId));
+        Assert.Equal(["dropando", "acumulando", "na fila"], vm.Games.Select(g => g.StateLabel));
+        Assert.Equal(["Accent", "AccentAccum", "Neutral"], vm.Games.Select(g => g.StateBrushKey));
+        Assert.Equal([false, true, false], vm.Games.Select(g => g.ShowProgress));
+        var accumulating = vm.Games[1];
+        Assert.Equal("Outro Jogo", accumulating.Name);
+        Assert.Equal(4, accumulating.CardsRemaining);
+        Assert.Equal(0.35, accumulating.HoursProgress);
+
+        // Covers arrive in the background, as a path the view turns into a bitmap.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (vm.Games.Any(g => g.CoverPath is null) && DateTime.UtcNow < deadline)
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.Equal(Path.Combine(_dir, "covers", "20.jpg"), accumulating.CoverPath);
+    }
+
+    [Fact]
+    public void Snapshot_UpdatesRowsInPlaceByAppId()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+        vm.Apply(Snapshot(FarmerStatus.Farming,
+            new GameRow(10, "A", 3, 5, GameRowState.Dropping, 1),
+            new GameRow(20, "B", 4, 1, GameRowState.Queued, 0.3)));
+        var a = vm.Games[0];
+        var b = vm.Games[1];
+
+        vm.Apply(Snapshot(FarmerStatus.Farming,
+            new GameRow(20, "B", 3, 3, GameRowState.Dropping, 1),
+            new GameRow(10, "A", 2, 5, GameRowState.Queued, 1),
+            new GameRow(30, "C", 1, 0, GameRowState.Queued, 0)));
+
+        Assert.Equal([20u, 10u, 30u], vm.Games.Select(g => g.AppId));
+        Assert.Same(b, vm.Games[0]);
+        Assert.Same(a, vm.Games[1]);
+        Assert.Equal(3, b.CardsRemaining);
+        Assert.Equal("dropando", b.StateLabel);
+        Assert.Equal("na fila", a.StateLabel);
+        Assert.Equal("6 em 3 jogos", vm.CardsText);
+
+        vm.Apply(Snapshot(FarmerStatus.Farming, new GameRow(10, "A", 2, 5, GameRowState.Dropping, 1)));
+        Assert.Same(a, Assert.Single(vm.Games));
+    }
+
+    [Fact]
+    public void Block_CallsFarmerBlock()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+        vm.Apply(Snapshot(FarmerStatus.Farming,
+            new GameRow(10, "A", 3, 5, GameRowState.Dropping, 1),
+            new GameRow(20, "B", 4, 1, GameRowState.Queued, 0.3)));
+
+        vm.BlockCommand.Execute(10u);
+
+        Assert.Equal([10u], new SettingsStore(SettingsPath).Load().Blocked);
+        Assert.Equal([20u], vm.Games.Select(g => g.AppId)); // gone at once, before the Farmer replans
+        Assert.Null(vm.ErrorText);
+    }
+
+    [Fact]
+    public void Block_SettingsUnwritable_ShowsErrorInsteadOfThrowing()
+    {
+        Directory.CreateDirectory(SettingsPath); // a directory where the file should be: saving fails
+        var vm = new MainViewModel(_farmer, _session, _cache);
+        vm.Apply(Snapshot(FarmerStatus.Farming, new GameRow(10, "A", 3, 5, GameRowState.Dropping, 1)));
+
+        vm.BlockCommand.Execute(10u);
+
+        Assert.NotNull(vm.ErrorText);
+        Assert.Single(vm.Games);
+    }
+
+    [Fact]
+    public void PauseResume_TogglesLabel()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+        Assert.Equal("Pausar", vm.PauseLabel);
+
+        vm.PauseResumeCommand.Execute(null);
+        Assert.True(vm.IsPaused);
+        Assert.Equal("Continuar", vm.PauseLabel);
+
+        // An error or an expired login outranks the pause in the Farmer status; the label still follows the user.
+        vm.Apply(Snapshot(FarmerStatus.Error));
+        vm.Apply(Snapshot(FarmerStatus.NeedsLogin));
+        Assert.Equal("Continuar", vm.PauseLabel);
+
+        vm.PauseResumeCommand.Execute(null);
+        Assert.False(vm.IsPaused);
+        Assert.Equal("Pausar", vm.PauseLabel);
+    }
+
+    [Fact]
+    public async Task Logout_LogsOutThenRaisesLoggedOut()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+        var raised = 0;
+        vm.LoggedOut += () => raised++;
+
+        await vm.LogoutCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _session.LogoutCalls);
+        Assert.Equal(1, raised);
+    }
+}
+
+/// <summary>Answers every request with <paramref name="respond"/> and records the URLs asked for.</summary>
+internal sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    private readonly Lock _gate = new();
+    private readonly List<Uri> _requests = [];
+
+    public TaskCompletionSource? Gate { get; set; }
+
+    public IReadOnlyList<Uri> Requests { get { lock (_gate) return [.. _requests]; } }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        lock (_gate) _requests.Add(request.RequestUri!);
+        if (Gate is { } gate) await gate.Task.WaitAsync(ct);
+        return respond(request);
+    }
+}

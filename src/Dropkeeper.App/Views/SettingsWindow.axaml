@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:Dropkeeper.App.Resources"
+        xmlns:vm="using:Dropkeeper.App.ViewModels"
+        x:Class="Dropkeeper.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="{x:Static res:Strings.SettingsTitle}"
+        Icon="/Assets/app.ico"
+        Width="420" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Bg}">
+  <StackPanel Margin="12" Spacing="10">
+    <Border Background="{DynamicResource Surface}" CornerRadius="8" Padding="12">
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{x:Static res:Strings.SettingsHours}" FontWeight="SemiBold" />
+          <NumericUpDown Value="{Binding HoursUntilCardDrops}" Minimum="0" Maximum="10" Increment="0.5"
+                         FormatString="0.0" HorizontalAlignment="Left" Width="140" />
+          <TextBlock Text="{x:Static res:Strings.SettingsHoursHint}" FontSize="12" Opacity="0.6"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Text="{x:Static res:Strings.SettingsIdle}" FontWeight="SemiBold" />
+          <NumericUpDown Value="{Binding IdleRecheckHours}" Minimum="1" Maximum="48" Increment="1"
+                         FormatString="0" HorizontalAlignment="Left" Width="140" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Text="{x:Static res:Strings.SettingsTheme}" FontWeight="SemiBold" />
+          <!-- Only theme B exists in v1; the others are future work. -->
+          <ComboBox SelectedIndex="0" IsEnabled="False" Width="200">
+            <ComboBoxItem Content="{x:Static res:Strings.SettingsThemeB}" />
+          </ComboBox>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Danger}" Text="{Binding ErrorText}"
+               IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="{x:Static res:Strings.SettingsCancel}" Click="OnCancel" />
+      <Button Classes="primary" Content="{x:Static res:Strings.SettingsSave}" Command="{Binding SaveCommand}"
+              IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

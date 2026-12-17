@@ -32,6 +32,9 @@ public partial class App : Application
     private SteamSession? _session;
     private SteamBadgeSource? _badges;
     private Farmer? _farmer;
+    private SettingsStore? _settings;
+    private CoverCache? _covers;
+    private MainViewModel? _mainVm;
     private Task? _farmerRun;
     private INotifier? _notifier;
     private TrayController? _tray;
@@ -42,6 +45,8 @@ public partial class App : Application
     private FarmerStatus? _lastStatus;
     private MainWindow? _main;
     private LoginWindow? _login;
+    private BlocklistWindow? _blocklist;
+    private SettingsWindow? _settingsWindow;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -65,14 +70,25 @@ public partial class App : Application
             _store = await TokenStoreFactory.CreateAsync(runner);
             _session = new SteamSession(_store, _log);
             _badges = new SteamBadgeSource(_session);
-            _farmer = new Farmer(_session, _badges, new SettingsStore(AppPaths.SettingsFile), TimeProvider.System);
+            _settings = new SettingsStore(AppPaths.SettingsFile);
+            _farmer = new Farmer(_session, _badges, _settings, TimeProvider.System);
+            _covers = new CoverCache(AppPaths.CoverCacheDir);
+            var mainVm = _mainVm = new MainViewModel(_farmer, _session, _covers);
+            mainVm.LoggedOut += OnLoggedOut;
+            mainVm.OpenBlocklistRequested += ShowBlocklist;
+            mainVm.OpenSettingsRequested += ShowSettings;
 
             _trayAvailable = await TrayController.IsSupportedAsync();
-            _tray = new TrayController(this, _farmer.Current);
-            _tray.OpenRequested += Open;
-            _tray.PauseRequested += _farmer.Pause;
-            _tray.ResumeRequested += _farmer.Resume;
-            _tray.ExitRequested += () => _ = ExitAsync();
+            var tray = _tray = new TrayController(this, _farmer.Current);
+            tray.OpenRequested += Open;
+            // Both the tray and the main window pause through the view model, so their labels agree.
+            tray.PauseRequested += () => mainVm.SetPaused(true);
+            tray.ResumeRequested += () => mainVm.SetPaused(false);
+            mainVm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.IsPaused)) tray.SetPaused(mainVm.IsPaused);
+            };
+            tray.ExitRequested += () => _ = ExitAsync();
             _farmer.Changed += OnFarmerChanged;
 
             // Started before logging in (ruling R11): the Farmer learns the session state, including a game
@@ -110,7 +126,7 @@ public partial class App : Application
         {
             _notifier?.Show(Strings.AppName, Strings.NotifyDone);
         }
-        else if (snapshot.Status == FarmerStatus.NeedsLogin && _loggedIn)
+        else if (snapshot.Status == FarmerStatus.NeedsLogin && _loggedIn && _mainVm?.LogoutCommand.IsRunning != true)
         {
             _loggedIn = false;
             _notifier?.Show(Strings.AppName, Strings.NotifyLoginAgain);
@@ -131,6 +147,16 @@ public partial class App : Application
         ShowMain();
     }
 
+    /// <summary>"Sair da conta": the token is gone, so the QR is shown again (forced).</summary>
+    private void OnLoggedOut()
+    {
+        _loggedIn = false;
+        if (_blocklist is { } blocklist) CloseForReal(blocklist);
+        if (_settingsWindow is { } settings) CloseForReal(settings);
+        _main?.Hide();
+        ShowLogin(forceQr: true);
+    }
+
     /// <summary>While the stored login is being resumed, "Abrir" never starts a competing QR login.</summary>
     private void Open()
     {
@@ -142,10 +168,41 @@ public partial class App : Application
     {
         if (_main is null)
         {
-            _main = new MainWindow();
+            _main = new MainWindow { DataContext = _mainVm };
             HideOnClose(_main);
         }
         Activate(_main);
+    }
+
+    private void ShowBlocklist()
+    {
+        if (_settings is null || _farmer is null) return;
+        if (_blocklist is null)
+        {
+            _blocklist = new BlocklistWindow { DataContext = new BlocklistViewModel(_settings, _farmer) };
+            _blocklist.Closed += (_, _) => _blocklist = null;
+            ShowChild(_blocklist);
+        }
+        else Activate(_blocklist);
+    }
+
+    private void ShowSettings()
+    {
+        if (_settings is null || _farmer is null) return;
+        if (_settingsWindow is null)
+        {
+            _settingsWindow = new SettingsWindow { DataContext = new SettingsViewModel(_settings, _farmer) };
+            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            ShowChild(_settingsWindow);
+        }
+        else Activate(_settingsWindow);
+    }
+
+    /// <summary>Blocklist and settings close for real with X; they sit over the main window when it is shown.</summary>
+    private void ShowChild(Window window)
+    {
+        if (_main is { IsVisible: true } main) window.Show(main);
+        else window.Show();
     }
 
     /// <summary>
@@ -221,6 +278,7 @@ public partial class App : Application
             }
         }
         _badges?.Dispose();
+        _covers?.Dispose();
         _tray?.Dispose();
         _desktop?.Shutdown();
     }

@@ -55,7 +55,13 @@ public sealed class FakeSteamSession : ISteamSession
 
     public Task<string> GetAccessTokenAsync(bool forceRefresh, CancellationToken ct) => Task.FromResult("token");
 
-    public Task LogoutAsync() => Task.CompletedTask;
+    public int LogoutCalls { get; private set; }
+
+    public Task LogoutAsync()
+    {
+        LogoutCalls++;
+        return Task.CompletedTask;
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

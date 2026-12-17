@@ -1,17 +1,66 @@
-<!-- Placeholder (ruling R3): Task 9 fills it with the game list, blocklist and settings. -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="using:Dropkeeper.App.Resources"
+        xmlns:vm="using:Dropkeeper.App.ViewModels"
+        xmlns:conv="using:Dropkeeper.App.Converters"
+        xmlns:views="using:Dropkeeper.App.Views"
         x:Class="Dropkeeper.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
         Title="{x:Static res:Strings.AppName}"
         Icon="/Assets/app.ico"
-        Width="480" Height="640"
+        Width="560" Height="640" MinWidth="440" MinHeight="360"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}">
-  <Border Margin="16" Padding="16" CornerRadius="8"
-          Background="{DynamicResource Surface}"
-          BorderBrush="{DynamicResource Divider}" BorderThickness="1">
-    <TextBlock Text="{x:Static res:Strings.MainPlaceholder}"
-               HorizontalAlignment="Center" VerticalAlignment="Center" />
-  </Border>
+  <DockPanel>
+    <!-- Header: app name and the account menu. -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="12,8,8,4">
+      <TextBlock Text="{x:Static res:Strings.AppName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="icon" Width="NaN" Padding="8,0" Opacity="0.7">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="{Binding AccountName}" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Text="{x:Static res:Strings.GlyphMenu}" FontSize="12" VerticalAlignment="Center" />
+        </StackPanel>
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuItem Header="{x:Static res:Strings.MenuBlocklist}" Command="{Binding OpenBlocklistCommand}" />
+            <MenuItem Header="{x:Static res:Strings.MenuSettings}" Command="{Binding OpenSettingsCommand}" />
+            <Separator />
+            <MenuItem Header="{x:Static res:Strings.MenuLogout}" Command="{Binding LogoutCommand}" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+    </Grid>
+
+    <!-- Stat cards and the pause button. -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,*,8,Auto" Margin="12,0,12,10">
+      <Border Background="{DynamicResource Surface}" CornerRadius="8" Padding="10">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{x:Static res:Strings.StatLabelStatus}" FontSize="10" Opacity="0.6" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                     Fill="{Binding StatusBrushKey, Converter={x:Static conv:ThemeBrushConverter.Instance}}" />
+            <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StatusText}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="2" Background="{DynamicResource Surface}" CornerRadius="8" Padding="10">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{x:Static res:Strings.StatLabelCards}" FontSize="10" Opacity="0.6" />
+          <TextBlock Text="{Binding CardsText}" FontWeight="SemiBold" />
+        </StackPanel>
+      </Border>
+      <Button Grid.Column="4" Classes="primary" MinWidth="96" VerticalAlignment="Stretch"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              Content="{Binding PauseLabel}" Command="{Binding PauseResumeCommand}" />
+    </Grid>
+
+    <TextBlock DockPanel.Dock="Top" Margin="14,0,14,8" TextWrapping="Wrap"
+               Foreground="{DynamicResource Danger}" Text="{Binding ErrorText}"
+               IsVisible="{Binding ErrorText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <Border Margin="12,0,12,12" Background="{DynamicResource Surface}" CornerRadius="8" Padding="10,4">
+      <views:GameList />
+    </Border>
+  </DockPanel>
 </Window>

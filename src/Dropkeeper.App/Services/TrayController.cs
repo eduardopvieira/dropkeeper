@@ -7,7 +7,10 @@ using Tmds.DBus.Protocol;
 
 namespace Dropkeeper.App.Services;
 
-/// <summary>The tray icon and its menu: "Abrir", "Pausar"/"Continuar" (following the status) and "Sair".</summary>
+/// <summary>
+/// The tray icon and its menu: "Abrir", "Pausar"/"Continuar" and "Sair". The pause label follows the user's
+/// own pause (<see cref="SetPaused"/>), not the Farmer status, where an error or an expired login outranks it.
+/// </summary>
 public sealed class TrayController : IDisposable
 {
     private readonly TrayIcon _tray;
@@ -41,8 +44,13 @@ public sealed class TrayController : IDisposable
         var (asset, tooltip) = TrayState.For(snapshot.Status);
         _tray.Icon = Icon(asset);
         _tray.ToolTipText = snapshot is { Status: FarmerStatus.Error, ErrorMessage: { } error } ? $"{tooltip}: {error}" : tooltip;
-        _paused = snapshot.Status == FarmerStatus.PausedByUser;
-        _pauseItem.Header = _paused ? Strings.TrayResume : Strings.TrayPause;
+    }
+
+    /// <summary>Call on the UI thread when the user paused or resumed, from here or from the main window.</summary>
+    public void SetPaused(bool paused)
+    {
+        _paused = paused;
+        _pauseItem.Header = paused ? Strings.TrayResume : Strings.TrayPause;
     }
 
     /// <summary>

@@ -1,0 +1,68 @@
+<!--
+  The game list. The row look is the "GameRowTemplate" resource and the item layout is "GameListPanel";
+  a theme that changes the layout (theme C, a grid of covers) replaces those two.
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="using:Dropkeeper.App.Resources"
+             xmlns:vm="using:Dropkeeper.App.ViewModels"
+             xmlns:conv="using:Dropkeeper.App.Converters"
+             x:Class="Dropkeeper.App.Views.GameList"
+             x:DataType="vm:MainViewModel"
+             x:Name="Root">
+  <UserControl.Resources>
+    <ItemsPanelTemplate x:Key="GameListPanel">
+      <StackPanel />
+    </ItemsPanelTemplate>
+
+    <DataTemplate x:Key="GameRowTemplate" x:DataType="vm:GameRowViewModel">
+      <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="0,8">
+        <Grid ColumnDefinitions="Auto,*,Auto,46,Auto" ColumnSpacing="10">
+          <!-- Cover over a neutral placeholder, which shows while it loads or when it is missing. -->
+          <Border Width="72" Height="34" CornerRadius="4" ClipToBounds="True"
+                  Background="{DynamicResource NeutralSoft}">
+            <Image Source="{Binding CoverPath, Converter={x:Static conv:CoverPathToBitmapConverter.Instance}}"
+                   Stretch="UniformToFill" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+            <ProgressBar IsVisible="{Binding ShowProgress}" Height="5" MinHeight="5" MinWidth="0"
+                         CornerRadius="3" Minimum="0" Maximum="1" Value="{Binding HoursProgress}"
+                         Foreground="{DynamicResource AccentAccum}" Background="{DynamicResource Track}" />
+          </StackPanel>
+          <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="10" Padding="7,2"
+                  Background="{Binding StateBrushKey, Converter={x:Static conv:ThemeBrushConverter.Instance}, ConverterParameter=Soft}">
+            <TextBlock Text="{Binding StateLabel}" FontSize="11"
+                       Foreground="{Binding StateBrushKey, Converter={x:Static conv:ThemeBrushConverter.Instance}}" />
+          </Border>
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right"
+                      VerticalAlignment="Center" Opacity="0.7">
+            <TextBlock Text="{Binding CardsRemaining}" />
+            <TextBlock Text="{x:Static res:Strings.GlyphCards}" />
+          </StackPanel>
+          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Classes="icon" Content="{x:Static res:Strings.GlyphRunNow}"
+                    ToolTip.Tip="{x:Static res:Strings.RunNowTip}"
+                    Command="{Binding #Root.((vm:MainViewModel)DataContext).RunNowCommand}"
+                    CommandParameter="{Binding AppId}" />
+            <Button Classes="icon" Content="{x:Static res:Strings.GlyphBlock}"
+                    ToolTip.Tip="{x:Static res:Strings.BlockTip}"
+                    Command="{Binding #Root.((vm:MainViewModel)DataContext).BlockCommand}"
+                    CommandParameter="{Binding AppId}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Panel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Games}"
+                    ItemTemplate="{DynamicResource GameRowTemplate}"
+                    ItemsPanel="{DynamicResource GameListPanel}" />
+    </ScrollViewer>
+    <TextBlock Text="{x:Static res:Strings.EmptyList}" Opacity="0.6" Margin="0,12"
+               HorizontalAlignment="Center" VerticalAlignment="Top"
+               IsVisible="{Binding !Games.Count}" />
+  </Panel>
+</UserControl>
