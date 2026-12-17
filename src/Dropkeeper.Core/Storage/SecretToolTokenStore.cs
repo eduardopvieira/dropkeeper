@@ -28,6 +28,11 @@ public sealed class SecretToolTokenStore(IProcessRunner runner) : ITokenStore
 
     public async Task DeleteAsync()
     {
-        await runner.RunAsync(Tool, ["clear", .. Attributes], null);
+        // libsecret's `clear` exits 0 when no item matches; a non-zero exit with empty stderr is
+        // treated as "nothing to clear". Any error on stderr (locked keyring, no bus) must surface,
+        // otherwise logout would look successful while the token stays in the keyring.
+        var (exit, _, stderr) = await runner.RunAsync(Tool, ["clear", .. Attributes], null);
+        if (exit != 0 && !string.IsNullOrWhiteSpace(stderr))
+            throw new InvalidOperationException($"secret-tool clear failed (exit {exit}).");
     }
 }

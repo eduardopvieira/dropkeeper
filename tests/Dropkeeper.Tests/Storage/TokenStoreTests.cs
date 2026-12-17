@@ -77,6 +77,22 @@ public class TokenStoreTests
     }
 
     [Fact]
+    public async Task SecretTool_Delete_Failure_Throws()
+    {
+        var runner = new FakeRunner(_ => (1, "", "secret-tool: Cannot autolaunch D-Bus"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new SecretToolTokenStore(runner).DeleteAsync());
+    }
+
+    [Fact]
+    public async Task SecretTool_Delete_NothingToClear_Succeeds()
+    {
+        var runner = new FakeRunner(_ => (1, "", ""));
+
+        await new SecretToolTokenStore(runner).DeleteAsync();
+    }
+
+    [Fact]
     public async Task SecretTool_Load_NothingStored_ReturnsNull()
     {
         var runner = new FakeRunner(_ => (1, "", ""));
