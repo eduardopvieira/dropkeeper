@@ -30,6 +30,9 @@
       <Button Content="{x:Static res:Strings.LoginRetry}" HorizontalAlignment="Center"
               IsVisible="{Binding CanRetry}" Command="{Binding StartCommand}"
               Background="{DynamicResource Accent}" />
+      <Button Content="{x:Static res:Strings.LoginAgain}" HorizontalAlignment="Center"
+              IsVisible="{Binding CanRelogin}" Command="{Binding StartCommand}"
+              Background="{DynamicResource Accent}" />
     </StackPanel>
   </DockPanel>
 </Window>

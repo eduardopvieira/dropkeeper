@@ -46,4 +46,50 @@ public class LoginViewModelTests
         Assert.True(new LoginViewModel(session, new FakeTokenStore(persistent: false)).PersistenceWarning);
         Assert.False(new LoginViewModel(session, new FakeTokenStore(persistent: true)).PersistenceWarning);
     }
+
+    [Fact]
+    public void OfferRelogin_ShowsTheButton_WithoutStartingTheQr()
+    {
+        var session = new FakeSteamSession(); // QrLogin unset: starting a login would throw
+        var vm = new LoginViewModel(session, new FakeTokenStore(persistent: true));
+
+        vm.OfferRelogin();
+
+        Assert.True(vm.CanRelogin);
+        Assert.False(vm.CanRetry);
+        Assert.Null(vm.QrPng);
+        Assert.False(vm.StartCommand.IsRunning);
+    }
+
+    [Fact]
+    public async Task Relogin_Pressed_StartsTheQr_HidesTheButton()
+    {
+        var session = new FakeSteamSession();
+        var vm = new LoginViewModel(session, new FakeTokenStore(persistent: true));
+        var started = 0;
+        session.QrLogin = (_, _) =>
+        {
+            started++;
+            return Task.CompletedTask;
+        };
+        vm.OfferRelogin();
+
+        await vm.StartCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, started);
+        Assert.False(vm.CanRelogin);
+    }
+
+    [Fact]
+    public async Task Login_Failure_IsLogged_RetryOffered()
+    {
+        var session = new FakeSteamSession { QrLogin = (_, _) => throw new TimeoutException("qr expired") };
+        var log = new ListLogger();
+        var vm = new LoginViewModel(session, new FakeTokenStore(persistent: true), log);
+
+        await vm.StartCommand.ExecuteAsync(null);
+
+        Assert.True(vm.CanRetry);
+        Assert.Contains(log.Lines, l => l.Contains("TimeoutException") && l.Contains("qr expired"));
+    }
 }

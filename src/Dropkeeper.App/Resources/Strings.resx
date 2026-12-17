@@ -70,6 +70,15 @@
   <data name="LoginPersistenceWarning" xml:space="preserve">
     <value>Não há cofre de senhas disponível: o login não será salvo e o QR será pedido toda vez que o Dropkeeper abrir.</value>
   </data>
+  <data name="LoginAgain" xml:space="preserve">
+    <value>Entrar de novo</value>
+  </data>
+  <data name="LoginWebExpired" xml:space="preserve">
+    <value>A Steam não está mais aceitando a sessão usada para ler as cartas. O Dropkeeper continua conectado; clique em "Entrar de novo" para escanear um novo QR.</value>
+  </data>
+  <data name="LoginNotSaved" xml:space="preserve">
+    <value>Não foi possível guardar o login no cofre de senhas: o QR será pedido de novo na próxima vez que o Dropkeeper abrir.</value>
+  </data>
   <data name="CardsFormat" xml:space="preserve">
     <value>{0} em {1} jogos</value>
   </data>

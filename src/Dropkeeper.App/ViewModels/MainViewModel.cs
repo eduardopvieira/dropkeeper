@@ -63,6 +63,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string? ErrorText { get; private set; }
 
+    /// <summary>Shows a message from the shell (e.g. the login could not be saved) in the error line.</summary>
+    public void ShowNotice(string text) => ErrorText = text;
+
     /// <summary>Pauses or resumes farming; used by the button and by the tray menu.</summary>
     public void SetPaused(bool paused)
     {

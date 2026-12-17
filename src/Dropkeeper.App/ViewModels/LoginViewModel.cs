@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.Input;
 using Dropkeeper.App.Resources;
 using Dropkeeper.Core.Steam;
 using Dropkeeper.Core.Storage;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using QRCoder;
 
 namespace Dropkeeper.App.ViewModels;
@@ -11,11 +13,13 @@ namespace Dropkeeper.App.ViewModels;
 public sealed partial class LoginViewModel : ObservableObject
 {
     private readonly ISteamSession _session;
+    private readonly ILogger _log;
     private SynchronizationContext? _ui;
 
-    public LoginViewModel(ISteamSession session, ITokenStore store)
+    public LoginViewModel(ISteamSession session, ITokenStore store, ILogger? log = null)
     {
         _session = session;
+        _log = log ?? NullLogger.Instance;
         PersistenceWarning = !store.IsPersistent;
         StatusText = Strings.LoginPreparing;
     }
@@ -33,6 +37,23 @@ public sealed partial class LoginViewModel : ObservableObject
     [ObservableProperty]
     public partial bool CanRetry { get; set; }
 
+    /// <summary>
+    /// True while the app waits for the user's "Entrar de novo": only the web session expired and the CM
+    /// session is still logged in, so the QR (which drops that connection) does not start by itself.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CanRelogin { get; set; }
+
+    /// <summary>Shows the "Entrar de novo" button instead of starting the QR.</summary>
+    public void OfferRelogin()
+    {
+        if (StartCommand.IsRunning) return;
+        QrPng = null;
+        CanRetry = false;
+        CanRelogin = true;
+        StatusText = Strings.LoginWebExpired;
+    }
+
     public bool PersistenceWarning { get; }
 
     [RelayCommand]
@@ -40,8 +61,10 @@ public sealed partial class LoginViewModel : ObservableObject
     {
         _ui = SynchronizationContext.Current;
         CanRetry = false;
+        CanRelogin = false;
         QrPng = null;
         StatusText = Strings.LoginPreparing;
+        _log.LogInformation("QR login started");
         try
         {
             // The challenge URL holds a login secret: it is only turned into a QR, never shown or logged.
@@ -51,13 +74,16 @@ public sealed partial class LoginViewModel : ObservableObject
                 StatusText = Strings.LoginWaiting;
             }), ct);
             StatusText = Strings.LoginSucceeded;
+            _log.LogInformation("QR login succeeded");
             LoggedIn?.Invoke();
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            _log.LogInformation("QR login cancelled");
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _log.LogWarning("QR login failed: {Type}: {Message}", ex.GetType().Name, ex.Message);
             // Expired QR, refused approval or network loss: the user starts over.
             QrPng = null;
             StatusText = Strings.LoginFailed;

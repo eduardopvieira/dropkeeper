@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Dropkeeper.App.Resources;
 using Dropkeeper.App.Services;
 using Dropkeeper.App.ViewModels;
@@ -48,6 +49,9 @@ public partial class App : Application
     private BlocklistWindow? _blocklist;
     private SettingsWindow? _settingsWindow;
 
+    /// <summary>The single-instance guard taken by <see cref="Program.Main"/>; null under tests.</summary>
+    internal static SingleInstance? Instance { get; set; }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -69,9 +73,9 @@ public partial class App : Application
             _notifier = OperatingSystem.IsWindows() ? new WindowsNotifier(runner) : new LinuxNotifier(runner);
             _store = await TokenStoreFactory.CreateAsync(runner);
             _session = new SteamSession(_store, _log);
-            _badges = new SteamBadgeSource(_session);
+            _badges = new SteamBadgeSource(_session, log: _log);
             _settings = new SettingsStore(AppPaths.SettingsFile);
-            _farmer = new Farmer(_session, _badges, _settings, TimeProvider.System);
+            _farmer = new Farmer(_session, _badges, _settings, TimeProvider.System, _log);
             _covers = new CoverCache(AppPaths.CoverCacheDir);
             var mainVm = _mainVm = new MainViewModel(_farmer, _session, _covers);
             mainVm.LoggedOut += OnLoggedOut;
@@ -95,11 +99,21 @@ public partial class App : Application
             // already open elsewhere, only from events. Started on the UI thread so Changed arrives here.
             _farmerRun = _farmer.RunAsync(_cts.Token);
 
+            // A second launch asks this one to show its window.
+            Instance?.SetShowHandler(() => Dispatcher.UIThread.Post(Open));
+
+            // With a stored login the main window ("Conectando…") shows now, not after the logon.
+            var hasLogin = await _store.LoadAsync() is not null;
             _resuming = true;
+            if (hasLogin) ShowMain();
             var resumed = await _session.TryResumeAsync(_cts.Token);
             _resuming = false;
             if (resumed) OnLoggedIn();
-            else ShowLogin();
+            else
+            {
+                _main?.Hide();
+                ShowLogin();
+            }
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested)
         {
@@ -108,6 +122,7 @@ public partial class App : Application
         {
             _log.LogError(ex, "Startup failed");
             _resuming = false;
+            _main?.Hide();
             if (_session is null) _desktop?.Shutdown(1); // nothing to show: no session, maybe no tray
             else ShowLogin(forceQr: true);
         }
@@ -133,6 +148,12 @@ public partial class App : Application
             _main?.Hide();
             ShowLogin();
         }
+        else if (previous == FarmerStatus.NeedsLogin && !_loggedIn && _session?.Status == SessionStatus.LoggedIn
+                 && _login?.DataContext is LoginViewModel { StartCommand.IsRunning: false })
+        {
+            // The web session came back by itself (e.g. after a reconnect) before the user pressed "Entrar de novo".
+            OnLoggedIn();
+        }
     }
 
     private void OnLoggedIn()
@@ -145,6 +166,7 @@ public partial class App : Application
             CloseForReal(login);
         }
         ShowMain();
+        if (_session?.LoginSaveFailed == true) _mainVm?.ShowNotice(Strings.LoginNotSaved);
     }
 
     /// <summary>"Sair da conta": the token is gone, so the QR is shown again (forced).</summary>
@@ -206,24 +228,32 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Shows the login window. The QR starts only when a login is really needed (the session, or the Farmer
-    /// after the web session expired, says NeedsLogin) and no resume is in flight, or when startup failed.
+    /// Shows the login window. The QR starts by itself only when a login is really needed (the CM session
+    /// says NeedsLogin, or the Farmer does while the CM session is down) and no resume is in flight, or when
+    /// forced. If only the web session expired and the CM session is still logged in, the window offers
+    /// "Entrar de novo" and the user starts the QR (see <see cref="LoginPolicy"/>).
     /// </summary>
     private void ShowLogin(bool forceQr = false)
     {
         if (_exiting || _session is null || _store is null) return;
         if (_login is null)
         {
-            var vm = new LoginViewModel(_session, _store);
+            var vm = new LoginViewModel(_session, _store, _log);
             vm.LoggedIn += OnLoggedIn;
             _login = new LoginWindow { DataContext = vm };
             HideOnClose(_login);
         }
         Activate(_login);
-        var needed = forceQr
-            || (!_resuming && (_session.Status == SessionStatus.NeedsLogin || _lastStatus == FarmerStatus.NeedsLogin));
-        if (needed && _login.DataContext is LoginViewModel { StartCommand.IsRunning: false, CanRetry: false } idle)
-            idle.StartCommand.Execute(null);
+        if (_login.DataContext is not LoginViewModel { StartCommand.IsRunning: false, CanRetry: false } idle) return;
+        switch (LoginPolicy.Decide(forceQr, _resuming, _session.Status, _lastStatus))
+        {
+            case LoginStart.Qr:
+                idle.StartCommand.Execute(null);
+                break;
+            case LoginStart.AskUser:
+                idle.OfferRelogin();
+                break;
+        }
     }
 
     private static void Activate(Window window)
