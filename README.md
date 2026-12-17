@@ -14,6 +14,44 @@ processos de jogo e sem precisar do cliente Steam aberto, e consome muito pouca 
 - Você pode revogar o acesso a qualquer momento em **Steam Mobile > Dispositivos
   autorizados** (ou pelo botão "Sair da conta" do programa).
 
+## Download e verificação
+
+Baixe os arquivos da página **Releases** do repositório no GitHub: o executável da sua
+plataforma (`Dropkeeper-<versão>-win-x64.exe` ou `Dropkeeper-<versão>-linux-x64`) e o
+`SHA256SUMS.txt`. Não há instalador: é um único arquivo autocontido.
+
+### Verificar o SHA-256
+
+No **Linux**, na pasta dos downloads:
+
+```
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+Deve imprimir `OK` para o arquivo baixado.
+
+No **Windows** (PowerShell), calcule o hash e compare com a linha correspondente do
+`SHA256SUMS.txt`:
+
+```
+Get-FileHash .\Dropkeeper-<versão>-win-x64.exe -Algorithm SHA256
+```
+
+### Aviso do Windows SmartScreen
+
+O executável **não é assinado** (não há certificado de assinatura de código), então o
+SmartScreen mostra "O Windows protegeu o seu PC" na primeira execução. Isso é esperado:
+clique em **Mais informações** e depois em **Executar assim mesmo**. Confira o SHA-256
+antes, se quiser ter certeza de que o arquivo é o publicado.
+
+### Notas para Linux
+
+- Torne o arquivo executável: `chmod +x Dropkeeper-<versão>-linux-x64`.
+- O ícone de bandeja precisa de um host SNI/AppIndicator (no GNOME, a extensão
+  **AppIndicator and KStatusNotifierItem Support**).
+- O token é guardado no Secret Service via `secret-tool` (pacote **libsecret-tools**). Sem
+  ele, o login não é salvo.
+
 ## Uso
 
 - Ao abrir um jogo de verdade, o cliente Steam mostra o aviso de **"jogando em outro
