@@ -10,7 +10,7 @@ public sealed class SettingsViewModelTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("dropkeeper-settings").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => TempDir.Delete(_dir);
 
     [Fact]
     public void Settings_ClampsRanges_SavesToStore()

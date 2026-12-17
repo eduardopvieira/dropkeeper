@@ -12,22 +12,23 @@ public sealed class MainViewModelTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("dropkeeper-main").FullName;
     private readonly FakeSteamSession _session = new();
-    private readonly StubHandler _covers = new(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) });
     private readonly CoverCache _cache;
     private readonly Farmer _farmer;
 
     public MainViewModelTests()
     {
-        _cache = new CoverCache(Path.Combine(_dir, "covers"), _covers);
+        // No cover exists: the download fails before touching the disk, so nothing is left open at cleanup.
+        _cache = new CoverCache(CoverDir, new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound)));
         _farmer = new Farmer(_session, new FakeBadgeSource(), new SettingsStore(SettingsPath), TimeProvider.System);
     }
 
     private string SettingsPath => Path.Combine(_dir, "settings.json");
+    private string CoverDir => Path.Combine(_dir, "covers");
 
     public void Dispose()
     {
         _cache.Dispose();
-        Directory.Delete(_dir, true);
+        TempDir.Delete(_dir);
     }
 
     private static FarmerSnapshot Snapshot(FarmerStatus status, params GameRow[] rows) =>
@@ -37,7 +38,9 @@ public sealed class MainViewModelTests : IDisposable
     [Fact]
     public async Task Snapshot_MapsRowsAndTexts()
     {
-        var vm = new MainViewModel(_farmer, _session, _cache);
+        using var covers = new CoverCache(CoverDir,
+            new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) }));
+        var vm = new MainViewModel(_farmer, _session, covers);
 
         vm.Apply(new FarmerSnapshot(FarmerStatus.Farming,
             [
@@ -59,11 +62,15 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Equal(4, accumulating.CardsRemaining);
         Assert.Equal(0.35, accumulating.HoursProgress);
 
-        // Covers arrive in the background, as a path the view turns into a bitmap.
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        // Covers arrive in the background, as a path the view turns into a bitmap. Awaiting the same cached
+        // downloads also makes sure no file is still open when the test cleans up.
+        var paths = await Task.WhenAll(vm.Games.Select(g => covers.GetPathAsync(g.AppId)))
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.All(paths, Assert.NotNull);
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10); // the row sets CoverPath in its own continuation
         while (vm.Games.Any(g => g.CoverPath is null) && DateTime.UtcNow < deadline)
-            await Task.Delay(20, TestContext.Current.CancellationToken);
-        Assert.Equal(Path.Combine(_dir, "covers", "20.jpg"), accumulating.CoverPath);
+            await Task.Yield();
+        Assert.Equal(Path.Combine(CoverDir, "20.jpg"), accumulating.CoverPath);
     }
 
     [Fact]
@@ -152,6 +159,16 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.Equal(1, _session.LogoutCalls);
         Assert.Equal(1, raised);
+    }
+}
+
+/// <summary>Test cleanup that never fails a test: a file still held open (Windows) is left to the OS temp cleaner.</summary>
+internal static class TempDir
+{
+    public static void Delete(string dir)
+    {
+        try { Directory.Delete(dir, true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }
 

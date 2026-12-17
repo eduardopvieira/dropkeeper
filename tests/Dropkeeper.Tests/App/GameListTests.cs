@@ -32,7 +32,7 @@ public sealed class GameListTests : IDisposable
 
     private readonly string _dir = Directory.CreateTempSubdirectory("dropkeeper-gamelist").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => TempDir.Delete(_dir);
 
     [Fact]
     public async Task GameList_ClickRunNowAndBlock_InvokeFarmerWithAppId()

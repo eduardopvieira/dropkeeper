@@ -22,6 +22,7 @@ public sealed class CoverCache : IDisposable
             ? new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
             : new HttpClient(handler, disposeHandler: false);
         _http.Timeout = TimeSpan.FromSeconds(30);
+        DeleteStaleTempFiles();
     }
 
     /// <summary>The local path of the cover, or null when it could not be downloaded.</summary>
@@ -33,6 +34,20 @@ public sealed class CoverCache : IDisposable
     }
 
     public void Dispose() => _http.Dispose();
+
+    /// <summary>A download cut short by exiting the app leaves its temp file; the next run removes it.</summary>
+    private void DeleteStaleTempFiles()
+    {
+        try
+        {
+            foreach (var tmp in Directory.EnumerateFiles(_dir, "*.tmp"))
+            {
+                try { File.Delete(tmp); }
+                catch (Exception) { }
+            }
+        }
+        catch (Exception) { } // no folder yet, or unreadable: nothing to clean
+    }
 
     private string PathFor(uint appId) => Path.Combine(_dir, $"{appId}.jpg");
 

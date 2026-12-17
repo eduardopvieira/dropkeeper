@@ -8,7 +8,7 @@ public sealed class CoverCacheTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("dropkeeper-covers").FullName;
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => TempDir.Delete(_dir);
 
     [Fact]
     public async Task CoverCache_DownloadsOnce_ReturnsNullOnFailure()
@@ -34,7 +34,9 @@ public sealed class CoverCacheTests : IDisposable
             Assert.Equal(["570.jpg"], Directory.GetFiles(_dir).Select(Path.GetFileName)); // no temp file left
         }
 
-        // A file already on disk is served without the network, even by a new cache.
+        // A file already on disk is served without the network, even by a new cache, which also removes a
+        // temp file left by a download cut short (the app exited mid-download).
+        await File.WriteAllBytesAsync(Path.Combine(_dir, "620.jpg.0123.tmp"), [1], ct);
         var none = new StubHandler(_ => throw new InvalidOperationException("no request expected"));
         using (var cache = new CoverCache(_dir, none))
             Assert.Equal(Path.Combine(_dir, "570.jpg"), await cache.GetPathAsync(570));
