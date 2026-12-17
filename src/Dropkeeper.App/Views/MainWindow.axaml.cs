@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace Dropkeeper.App;
+namespace Dropkeeper.App.Views;
 
 public partial class MainWindow : Window
 {

@@ -1,0 +1,12 @@
+<!-- Visual direction "B" (Windows 11 style). Views reference these keys only, never color literals. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Bg" Color="#202020" />
+  <SolidColorBrush x:Key="Surface" Color="#2b2b2b" />
+  <SolidColorBrush x:Key="Divider" Color="#383838" />
+  <SolidColorBrush x:Key="Accent" Color="#6ccb5f" />
+  <SolidColorBrush x:Key="AccentAccum" Color="#60cdff" />
+  <!-- Caution bar (Windows 11 caution yellow) and the dark text drawn on it. -->
+  <SolidColorBrush x:Key="Warning" Color="#fce100" />
+  <SolidColorBrush x:Key="OnWarning" Color="#1a1a1a" />
+</ResourceDictionary>

@@ -1,0 +1,35 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:Dropkeeper.App.Resources"
+        xmlns:vm="using:Dropkeeper.App.ViewModels"
+        xmlns:conv="using:Dropkeeper.App.Converters"
+        x:Class="Dropkeeper.App.Views.LoginWindow"
+        x:DataType="vm:LoginViewModel"
+        Title="{x:Static res:Strings.LoginTitle}"
+        Icon="/Assets/app.ico"
+        Width="420" Height="560" CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Bg}">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" IsVisible="{Binding PersistenceWarning}"
+            Background="{DynamicResource Warning}" Padding="12,8">
+      <TextBlock Text="{x:Static res:Strings.LoginPersistenceWarning}"
+                 Foreground="{DynamicResource OnWarning}" TextWrapping="Wrap" />
+    </Border>
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+      <Border Width="280" Height="280" CornerRadius="8" Padding="12"
+              Background="{DynamicResource Surface}"
+              BorderBrush="{DynamicResource Divider}" BorderThickness="1">
+        <Image Source="{Binding QrPng, Converter={x:Static conv:PngBytesToBitmapConverter.Instance}}"
+               RenderOptions.BitmapInterpolationMode="None" Stretch="Uniform" />
+      </Border>
+      <TextBlock Text="{x:Static res:Strings.LoginScan}" FontSize="16"
+                 HorizontalAlignment="Center" />
+      <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center"
+                 TextWrapping="Wrap" MaxWidth="320" TextAlignment="Center" />
+      <Button Content="{x:Static res:Strings.LoginRetry}" HorizontalAlignment="Center"
+              IsVisible="{Binding CanRetry}" Command="{Binding StartCommand}"
+              Background="{DynamicResource Accent}" />
+    </StackPanel>
+  </DockPanel>
+</Window>

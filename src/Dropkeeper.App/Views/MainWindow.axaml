@@ -1,0 +1,17 @@
+<!-- Placeholder (ruling R3): Task 9 fills it with the game list, blocklist and settings. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="using:Dropkeeper.App.Resources"
+        x:Class="Dropkeeper.App.Views.MainWindow"
+        Title="{x:Static res:Strings.AppName}"
+        Icon="/Assets/app.ico"
+        Width="480" Height="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Bg}">
+  <Border Margin="16" Padding="16" CornerRadius="8"
+          Background="{DynamicResource Surface}"
+          BorderBrush="{DynamicResource Divider}" BorderThickness="1">
+    <TextBlock Text="{x:Static res:Strings.MainPlaceholder}"
+               HorizontalAlignment="Center" VerticalAlignment="Center" />
+  </Border>
+</Window>

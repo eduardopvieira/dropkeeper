@@ -47,8 +47,11 @@ public sealed class FakeSteamSession : ISteamSession
 
     public Task<bool> TryResumeAsync(CancellationToken ct) => throw new NotSupportedException("The Farmer must not log in.");
 
+    /// <summary>Plays the QR login; when unset, logging in is a test failure (the Farmer must not log in).</summary>
+    public Func<Action<string>, CancellationToken, Task>? QrLogin { get; set; }
+
     public Task LoginWithQrAsync(Action<string> onChallengeUrl, CancellationToken ct) =>
-        throw new NotSupportedException("The Farmer must not log in.");
+        QrLogin?.Invoke(onChallengeUrl, ct) ?? throw new NotSupportedException("The Farmer must not log in.");
 
     public Task<string> GetAccessTokenAsync(bool forceRefresh, CancellationToken ct) => Task.FromResult("token");
 

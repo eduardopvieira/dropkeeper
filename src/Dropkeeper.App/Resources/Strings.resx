@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Dropkeeper</value>
+  </data>
+  <data name="TrayOpen" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="TrayPause" xml:space="preserve">
+    <value>Pausar</value>
+  </data>
+  <data name="TrayResume" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
+  <data name="TrayExit" xml:space="preserve">
+    <value>Sair</value>
+  </data>
+  <data name="StatusFarming" xml:space="preserve">
+    <value>Coletando cartas</value>
+  </data>
+  <data name="StatusConnecting" xml:space="preserve">
+    <value>Conectando…</value>
+  </data>
+  <data name="StatusPaused" xml:space="preserve">
+    <value>Pausado</value>
+  </data>
+  <data name="StatusPlayingElsewhere" xml:space="preserve">
+    <value>Jogo aberto em outro lugar</value>
+  </data>
+  <data name="StatusDone" xml:space="preserve">
+    <value>Todas as cartas foram coletadas</value>
+  </data>
+  <data name="StatusNeedsLogin" xml:space="preserve">
+    <value>Faça login</value>
+  </data>
+  <data name="StatusError" xml:space="preserve">
+    <value>Erro</value>
+  </data>
+  <data name="NotifyDone" xml:space="preserve">
+    <value>Todas as cartas foram coletadas</value>
+  </data>
+  <data name="NotifyLoginAgain" xml:space="preserve">
+    <value>Faça login de novo</value>
+  </data>
+  <data name="LoginTitle" xml:space="preserve">
+    <value>Dropkeeper — entrar na Steam</value>
+  </data>
+  <data name="LoginScan" xml:space="preserve">
+    <value>Escaneie com o app Steam Mobile</value>
+  </data>
+  <data name="LoginPreparing" xml:space="preserve">
+    <value>Gerando o QR…</value>
+  </data>
+  <data name="LoginWaiting" xml:space="preserve">
+    <value>Aguardando a aprovação no celular…</value>
+  </data>
+  <data name="LoginSucceeded" xml:space="preserve">
+    <value>Login concluído</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Não foi possível entrar. Tente de novo.</value>
+  </data>
+  <data name="LoginRetry" xml:space="preserve">
+    <value>Tentar de novo</value>
+  </data>
+  <data name="LoginPersistenceWarning" xml:space="preserve">
+    <value>Não há cofre de senhas disponível: o login não será salvo e o QR será pedido toda vez que o Dropkeeper abrir.</value>
+  </data>
+  <data name="MainPlaceholder" xml:space="preserve">
+    <value>Conectado à Steam.</value>
+  </data>
+</root>
