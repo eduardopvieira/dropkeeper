@@ -67,7 +67,7 @@ normalmente. Nada sensível fica salvo sem criptografia, e o consumo de CPU é d
 
 ## Restrições
 
-- **Linguagem/plataforma:** C# / .NET 8 (LTS).
+- **Linguagem/plataforma:** C# / .NET 10 (LTS).
 - **UI:** Avalonia (MVVM). Escolhida por rodar no Windows e no Linux com o mesmo código.
 - **Steam:** SteamKit2 para conexão, login por QR (`SteamAuthentication` /
   `BeginAuthSessionViaQRAsync`), "jogando" (`ClientGamesPlayed`) e callbacks.
