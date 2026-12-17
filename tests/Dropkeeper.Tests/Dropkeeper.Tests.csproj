@@ -9,6 +9,9 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Badges\Fixtures\*.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Dropkeeper.Core\Dropkeeper.Core.csproj" />
     <ProjectReference Include="..\..\src\Dropkeeper.App\Dropkeeper.App.csproj" />
   </ItemGroup>
