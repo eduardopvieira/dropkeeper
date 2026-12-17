@@ -77,6 +77,12 @@ public sealed class SteamSession : ISteamSession
     }
 
     public SessionStatus Status => _status;
+
+    /// <summary>
+    /// True after an approved QR login could not be saved (keychain locked or missing): the app stays
+    /// logged in for this run only, and shows a warning.
+    /// </summary>
+    public bool LoginSaveFailed { get; private set; }
     public ulong SteamId => _login?.SteamId ?? 0;
     public string? AccountName => _login?.AccountName;
 
@@ -145,12 +151,32 @@ public sealed class SteamSession : ISteamSession
         RedactingLog.RegisterSecret(result.RefreshToken);
         RedactingLog.RegisterSecret(result.AccessToken);
         var login = new StoredLogin(result.AccountName, SteamIdFromJwt(result.RefreshToken), result.RefreshToken);
-        await _store.SaveAsync(login);
         RememberLogin(login);
+        await TrySaveLoginAsync(login);
         _accessToken = null; // it belonged to the previous login
-        _log.LogInformation("QR login approved for {Account}", login.AccountName);
+        _log.LogInformation("QR login approved for SteamID {SteamId}", login.SteamId);
 
         if (!await LogOnAsync(ct)) throw new InvalidOperationException("Steam rejected the new login.");
+    }
+
+    /// <summary>
+    /// Saves a new login. A failing keychain must not fail an approved login: the session goes on
+    /// without persistence and <see cref="LoginSaveFailed"/> tells the app to warn.
+    /// </summary>
+    internal async Task<bool> TrySaveLoginAsync(StoredLogin login)
+    {
+        try
+        {
+            await _store.SaveAsync(login);
+            LoginSaveFailed = false;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            LoginSaveFailed = true;
+            _log.LogWarning("Could not save the login; continuing without persistence: {Type}: {Message}", ex.GetType().Name, ex.Message);
+            return false;
+        }
     }
 
     public Task SetGamesPlayedAsync(IReadOnlyList<uint> appIds)
@@ -185,8 +211,7 @@ public sealed class SteamSession : ISteamSession
             {
                 var renewed = login with { RefreshToken = result.RefreshToken };
                 RememberLogin(renewed);
-                await _store.SaveAsync(renewed);
-                _log.LogInformation("Refresh token renewed and saved");
+                if (await TrySaveLoginAsync(renewed)) _log.LogInformation("Refresh token renewed and saved");
             }
 
             _accessToken = result.AccessToken;
@@ -358,25 +383,31 @@ public sealed class SteamSession : ISteamSession
         _ = ReconnectAfterAsync(delay);
     }
 
-    private void OnLoggedOn(SteamUser.LoggedOnCallback cb)
+    private void OnLoggedOn(SteamUser.LoggedOnCallback cb) => ApplyLogOnResult(cb.Result);
+
+    /// <summary>Callback body (loop thread); internal so tests can drive it without a connection.</summary>
+    internal void ApplyLogOnResult(EResult result)
     {
-        switch (HandleLogOnResult(cb.Result))
+        switch (HandleLogOnResult(result))
         {
             case ResumeOutcome.LoggedIn:
-                _log.LogInformation("Logged on to Steam as {Account}", _login?.AccountName);
+                _log.LogInformation("Logged on to Steam as SteamID {SteamId}", SteamId);
                 _backoff.Reset();
+                // A fresh logon starts unblocked: a block from before (LoggedInElsewhere) may never see its
+                // PlayingSessionState(false). If a game is still open elsewhere, Steam says so again right away.
+                SetPlayingBlocked(false);
                 // Status is set before the awaiter resumes; the event is raised after, so a throwing subscriber can't hang it.
                 var changed = ChangeStatus(SessionStatus.LoggedIn);
                 _loggedOn.TrySetResult(true);
                 if (changed) RaiseStatusChanged(SessionStatus.LoggedIn);
                 break;
             case ResumeOutcome.DeleteAndNeedsLogin:
-                _log.LogWarning("Steam rejected the stored login ({Result}); deleting it", cb.Result);
+                _log.LogWarning("Steam rejected the stored login ({Result}); deleting it", result);
                 _ = RejectLoginAsync(_loggedOn);
                 _client.Disconnect();
                 break;
             default:
-                _log.LogWarning("Logon failed ({Result}); retrying", cb.Result);
+                _log.LogWarning("Logon failed ({Result}); retrying", result);
                 _client.Disconnect(); // OnDisconnected reconnects with backoff
                 break;
         }
@@ -417,10 +448,13 @@ public sealed class SteamSession : ISteamSession
         }
     }
 
-    private void OnLoggedOff(SteamUser.LoggedOffCallback cb)
+    private void OnLoggedOff(SteamUser.LoggedOffCallback cb) => ApplyLoggedOffResult(cb.Result);
+
+    /// <summary>Callback body (loop thread); internal so tests can drive it without a connection.</summary>
+    internal void ApplyLoggedOffResult(EResult result)
     {
-        _log.LogWarning("Logged off by Steam ({Result})", cb.Result);
-        switch (HandleLoggedOffResult(cb.Result))
+        _log.LogWarning("Logged off by Steam ({Result})", result);
+        switch (HandleLoggedOffResult(result))
         {
             case LogOffOutcome.Stop:
                 // Keep the token; OnDisconnected reports Disconnected. The app may resume later via TryResumeAsync.

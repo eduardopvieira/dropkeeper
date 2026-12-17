@@ -21,6 +21,7 @@ public sealed class FarmerTests : IAsyncDisposable
     private readonly FakeTimeProvider _time = new();
     private readonly FakeSteamSession _session = new();
     private readonly CancellationTokenSource _cts = new();
+    private readonly ListLogger _log = new();
     private FakeBadgeSource _badges = new(A, B, C);
     private Farmer? _farmer;
     private Task? _run;
@@ -38,7 +39,7 @@ public sealed class FarmerTests : IAsyncDisposable
 
     private async Task StartAsync()
     {
-        _farmer = new Farmer(_session, _badges, new SettingsStore(SettingsPath), _time);
+        _farmer = new Farmer(_session, _badges, new SettingsStore(SettingsPath), _time, _log);
         await StepAsync(() => _run = _farmer.RunAsync(_cts.Token));
     }
 
@@ -58,6 +59,18 @@ public sealed class FarmerTests : IAsyncDisposable
     }
 
     private Task AdvanceAsync(TimeSpan by) => StepAsync(() => _time.Advance(by));
+
+    /// <summary>
+    /// The web session fails three reads in a row over two check intervals (t, t+15 min, t+30 min) while
+    /// the CM session stays logged in: only then does the Farmer ask for a new login.
+    /// </summary>
+    private async Task ExpireWebSessionAsync()
+    {
+        _badges.ThrowOnRead = new SessionExpiredException();
+        await StepAsync(_session.RaiseNewItems);
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
+    }
 
     [Fact]
     public async Task Start_DeclaresPlannedGames()
@@ -320,18 +333,82 @@ public sealed class FarmerTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task SessionExpired_StatusNeedsLogin_ClearsGames()
+    public async Task GameCardsUnknown_ReadsAll_GameNotFinished()
+    {
+        await StartAsync();
+        _badges.GameReadUnknown = true;
+
+        await StepAsync(_session.RaiseNewItems);
+
+        Assert.Equal(new uint[] { 10 }, _badges.GameReads);
+        Assert.Equal(2, _badges.AllReads); // unknown → full read, never "0 cards"
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+        Assert.Single(_session.Declared);
+        Assert.Equal(3, F.Current.Games.Single(g => g.AppId == 10).CardsRemaining);
+        Assert.Equal(FarmerStatus.Farming, F.Current.Status);
+    }
+
+    [Fact]
+    public async Task SessionExpired_WhileCmLoggedIn_KeepsFarming_RetriesAtNextCheck()
     {
         await StartAsync();
         _badges.ThrowOnRead = new SessionExpiredException();
 
         await StepAsync(_session.RaiseNewItems);
+        await StepAsync(_session.RaiseNewItems);
+        await StepAsync(_session.RaiseNewItems); // three failures within minutes: not yet a login problem
+
+        Assert.Equal(FarmerStatus.Farming, F.Current.Status);
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+        Assert.Single(_session.Declared);
+        Assert.Equal(3, _badges.GameReads.Count);
+
+        _badges.ThrowOnRead = null;
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
+
+        Assert.Equal(4, _badges.GameReads.Count);
+        Assert.Equal(FarmerStatus.Farming, F.Current.Status);
+        Assert.Contains(_log.Lines, l => l.Contains(nameof(SessionExpiredException)));
+    }
+
+    [Fact]
+    public async Task SessionExpired_SuccessInBetween_ResetsTheCount()
+    {
+        await StartAsync();
+        _badges.ThrowOnRead = new SessionExpiredException();
+        await StepAsync(_session.RaiseNewItems);
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
+        _badges.ThrowOnRead = null;
+        await StepAsync(_session.RaiseNewItems);
+        _badges.ThrowOnRead = new SessionExpiredException();
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
+
+        Assert.Equal(FarmerStatus.Farming, F.Current.Status);
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+    }
+
+    /// <summary>
+    /// Was SessionExpired_StatusNeedsLogin_ClearsGames (one expired read → NeedsLogin). Now the web session
+    /// must fail three times over two check intervals while the CM session is logged in.
+    /// </summary>
+    [Fact]
+    public async Task SessionExpired_ThreeTimesOverTwoIntervals_StatusNeedsLogin_ClearsGames()
+    {
+        await StartAsync();
+        _badges.ThrowOnRead = new SessionExpiredException();
+
+        await StepAsync(_session.RaiseNewItems);
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
+        Assert.Equal(FarmerStatus.Farming, F.Current.Status);
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
 
         Assert.Empty(_session.LastDeclared!);
         Assert.Equal(FarmerStatus.NeedsLogin, F.Current.Status);
 
         await StepAsync(_session.RaiseNewItems);
-        Assert.Single(_badges.GameReads); // stopped farming: no more re-checks
+        Assert.Equal(3, _badges.GameReads.Count); // stopped farming: no more re-checks
     }
 
     [Fact]
@@ -355,8 +432,7 @@ public sealed class FarmerTests : IAsyncDisposable
     public async Task ExpiredInSolo_ReloginWithReadFailure_RecoversAtNextCheck()
     {
         await StartAsync();
-        _badges.ThrowOnRead = new SessionExpiredException();
-        await StepAsync(_session.RaiseNewItems);
+        await ExpireWebSessionAsync();
         Assert.Equal(FarmerStatus.NeedsLogin, F.Current.Status);
 
         await StepAsync(() => _session.RaiseStatus(SessionStatus.NeedsLogin));
@@ -400,6 +476,18 @@ public sealed class FarmerTests : IAsyncDisposable
         await StepAsync(() => _session.RaiseStatus(SessionStatus.NeedsLogin));
 
         Assert.Equal(FarmerStatus.NeedsLogin, F.Current.Status);
+    }
+
+    [Fact]
+    public async Task Logs_ReadsPlansAndStatus()
+    {
+        await StartAsync();
+        await StepAsync(F.Pause);
+
+        Assert.Contains(_log.Lines, l => l.Contains("3 games"));
+        Assert.Contains(_log.Lines, l => l.Contains("Solo") && l.Contains("[10]"));
+        Assert.Contains(_log.Lines, l => l.Contains(nameof(FarmerStatus.Farming)));
+        Assert.Contains(_log.Lines, l => l.Contains(nameof(FarmerStatus.PausedByUser)));
     }
 
     [Fact]

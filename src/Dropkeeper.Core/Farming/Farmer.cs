@@ -2,6 +2,8 @@ using System.Threading.Channels;
 using Dropkeeper.Core.Badges;
 using Dropkeeper.Core.Steam;
 using Dropkeeper.Core.Storage;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Dropkeeper.Core.Farming;
 
@@ -10,11 +12,22 @@ namespace Dropkeeper.Core.Farming;
 /// async loop fed by a channel, so session events and user actions never race each other.
 /// The Farmer never logs in; it reacts to the session's status. One <see cref="RunAsync"/> per instance.
 /// </summary>
-public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsStore settings, TimeProvider time)
+public sealed class Farmer(
+    ISteamSession session, IBadgeSource badges, SettingsStore settings, TimeProvider time, ILogger? log = null)
 {
     internal static readonly TimeSpan MinFarmingDelayAfterBlock = TimeSpan.FromSeconds(60);
     internal static readonly TimeSpan SessionReplacedAfter = TimeSpan.FromMinutes(2);
     internal const string SessionReplacedMessage = "Sessão substituída por outro login";
+
+    /// <summary>
+    /// A logged-out web page is not proof that the login is gone (maintenance, anti-bot or layout pages
+    /// look the same). While the CM session is logged in, a new login is asked for only after this many
+    /// expired reads in a row, spanning at least <see cref="WebFailureIntervals"/> check intervals.
+    /// </summary>
+    internal const int WebFailuresBeforeLogin = 3;
+    internal const int WebFailureIntervals = 2;
+
+    private readonly ILogger _log = log ?? NullLogger.Instance;
 
     private abstract record FarmerSignal;
     private sealed record StatusSignal(SessionStatus Status) : FarmerSignal;
@@ -43,6 +56,9 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
     private uint? _soloApp;
     private long _soloSince;
     private DateTimeOffset? _nextCheckAt, _resumeAt, _replacedAt;
+    private int _webFailures;
+    private DateTimeOffset? _firstWebFailureAt;
+    private FarmerStatus? _loggedStatus;
     private FarmOptions _options = new();
     private IReadOnlySet<uint> _blocked = new HashSet<uint>();
 
@@ -141,8 +157,9 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
     private async Task GuardAsync(Func<Task> step, CancellationToken ct)
     {
         try { await step(); }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            _log.LogError("Farmer step failed: {Type}: {Message}", ex.GetType().Name, ex.Message);
             ScheduleRetry();
             Publish();
         }
@@ -207,6 +224,7 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
                 break;
 
             case PlayingBlockedSignal { Blocked: true }:
+                _log.LogInformation("Playing elsewhere: games cleared");
                 _playingBlocked = true;
                 _resumeAt = null;
                 _nextCheckAt = null;
@@ -217,6 +235,7 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
 
             case PlayingBlockedSignal { Blocked: false }:
                 if (!_playingBlocked) break;
+                _log.LogInformation("No longer playing elsewhere: resuming in {Delay}", MinFarmingDelayAfterBlock);
                 _playingBlocked = false;
                 _resumeAt = time.GetUtcNow() + MinFarmingDelayAfterBlock;
                 Publish();
@@ -228,6 +247,7 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
                 break;
 
             case PauseSignal { Paused: true }:
+                _log.LogInformation("Paused by the user");
                 _userPaused = true;
                 _nextCheckAt = null;
                 StopSoloClock();
@@ -237,12 +257,14 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
 
             case PauseSignal { Paused: false }:
                 if (!_userPaused) break;
+                _log.LogInformation("Resumed by the user");
                 _userPaused = false;
                 await ReplanAsync(force: true, ct);
                 ScheduleCheck();
                 break;
 
             case RunNowSignal r:
+                _log.LogInformation("Run now: {AppId}", r.AppId);
                 _runNow = r.AppId;
                 await ReplanAsync(force: false, ct);
                 break;
@@ -266,6 +288,7 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
     {
         var previous = _sessionStatus;
         _sessionStatus = status;
+        if (status != previous) _log.LogInformation("Session status: {Status}", status);
         switch (status)
         {
             case SessionStatus.LoggedIn:
@@ -315,6 +338,9 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
     private async Task LoadAllAsync(CancellationToken ct)
     {
         if (!await TryReadAsync(async () => _games = [.. await badges.GetAllAsync(ct)], ct)) return;
+        _log.LogInformation(
+            "Badges read: {Count} games, {WithCards} with cards ({Cards} cards)",
+            _games!.Count, _games.Count(g => g.CardsRemaining > 0), _games.Sum(g => g.CardsRemaining));
         _needsLogin = false;
         await ReplanAsync(force: false, ct);
         ScheduleCheck();
@@ -332,41 +358,65 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
         if (i >= 0)
         {
             var old = _games![i];
-            if (!await TryReadAsync(async () =>
-                {
-                    var fresh = await badges.GetGameAsync(old.AppId, old.Name, ct);
-                    _games[i] = fresh ?? old with { CardsRemaining = 0 };
-                }, ct))
+            GameState? fresh = null;
+            if (!await TryReadAsync(async () => fresh = await badges.GetGameAsync(old.AppId, old.Name, ct), ct))
                 return;
-            await ReplanAsync(force: false, ct);
-            ScheduleCheck();
-            return;
+            if (fresh is not null)
+            {
+                _log.LogInformation(
+                    "Game {AppId} re-read: {Cards} cards, {Hours:0.0} h", fresh.AppId, fresh.CardsRemaining, fresh.HoursPlayed);
+                _games[i] = fresh;
+                await ReplanAsync(force: false, ct);
+                ScheduleCheck();
+                return;
+            }
+            // Unknown (not the card page we expect): never assume the game is finished; read every badge.
+            _log.LogWarning("Game {AppId} card page unreadable; reading all badges", old.AppId);
         }
         await LoadAllAsync(ct);
     }
 
     /// <summary>
-    /// Runs a badge read. Expired web session → NeedsLogin and games cleared; any other failure keeps the
-    /// current plan and retries at the next check. Returns false when the read failed.
+    /// Runs a badge read. Any failure keeps the current plan declared and retries at the next check: idling
+    /// needs only the CM session. An expired web session asks for a new login (NeedsLogin, games cleared)
+    /// only after <see cref="WebFailuresBeforeLogin"/> expired reads in a row spanning
+    /// <see cref="WebFailureIntervals"/> check intervals. Returns false when the read failed.
     /// </summary>
     private async Task<bool> TryReadAsync(Func<Task> read, CancellationToken ct)
     {
         try
         {
             await read();
+            _webFailures = 0;
+            _firstWebFailureAt = null;
             return true;
         }
-        catch (SessionExpiredException)
+        catch (SessionExpiredException ex)
         {
-            _needsLogin = true;
-            _nextCheckAt = null;
-            StopSoloClock();
-            await DeclareAsync([]);
+            var now = time.GetUtcNow();
+            _webFailures++;
+            _firstWebFailureAt ??= now;
+            _log.LogWarning(
+                "Badge read failed: {Type}: {Message} ({Count} in a row)", ex.GetType().Name, ex.Message, _webFailures);
+            if (_webFailures >= WebFailuresBeforeLogin && now - _firstWebFailureAt >= WebFailureIntervals * _options.CheckInterval)
+            {
+                _log.LogWarning("Web session still expired after {Count} reads; asking for a new login", _webFailures);
+                _webFailures = 0;
+                _firstWebFailureAt = null;
+                _needsLogin = true;
+                _nextCheckAt = null;
+                StopSoloClock();
+                await DeclareAsync([]);
+                Publish();
+                return false;
+            }
+            ScheduleRetry();
             Publish();
             return false;
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            _log.LogWarning("Badge read failed: {Type}: {Message}", ex.GetType().Name, ex.Message);
             // Retry even before the first successful read (_games is still null then).
             ScheduleRetry();
             Publish();
@@ -398,6 +448,8 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
 
         var plan = FarmPlanner.Plan(new PlannerInput(games, _blocked, _runNow, _soloTime, Paused: false, _options));
         ct.ThrowIfCancellationRequested();
+        if (_plan is null || plan.Mode != _plan.Mode || !plan.AppIds.SequenceEqual(_plan.AppIds))
+            _log.LogInformation("Plan: {Mode} [{AppIds}]", plan.Mode, string.Join(", ", plan.AppIds));
         if (force || !plan.AppIds.SequenceEqual(_declared)) await DeclareAsync(plan.AppIds);
         _plan = plan;
 
@@ -420,6 +472,7 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            _log.LogWarning("Settings unreadable, keeping the last options: {Type}: {Message}", e.GetType().Name, e.Message);
             return; // file busy (settings window saving, antivirus): keep the last good options
         }
         _options = s.ToFarmOptions();
@@ -430,8 +483,9 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
     {
         _declared = appIds;
         try { await session.SetGamesPlayedAsync(appIds); }
-        catch (Exception)
+        catch (Exception ex)
         {
+            _log.LogWarning("Declaring games failed: {Type}: {Message}", ex.GetType().Name, ex.Message);
             // Usually the connection just dropped; the status change that follows decides what to do.
             // Forget the declaration so the next replan declares again.
             _declared = [];
@@ -456,6 +510,11 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
     {
         var snapshot = BuildSnapshot();
         _current = snapshot;
+        if (snapshot.Status != _loggedStatus)
+        {
+            _loggedStatus = snapshot.Status;
+            _log.LogInformation("Farmer status: {Status}", snapshot.Status);
+        }
         if (_context is { } context) context.Post(_ => Changed?.Invoke(snapshot), null);
         else Changed?.Invoke(snapshot);
     }

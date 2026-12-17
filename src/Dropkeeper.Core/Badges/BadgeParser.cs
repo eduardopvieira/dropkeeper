@@ -49,12 +49,21 @@ public static partial class BadgeParser
         return max;
     }
 
+    /// <summary>
+    /// Parses a game's own card page (<c>/gamecards/{appid}/</c>): one <c>badge_gamecard_page</c>, not a
+    /// badges-list row. Null means "unknown" (not that page, or no readable drops line): the caller must
+    /// not read it as zero cards. The name comes from <paramref name="fallbackName"/> (the badges list),
+    /// or from the page title when that is empty.
+    /// </summary>
     public static GameState? ParseGameCardsPage(string html, uint appId, string fallbackName)
     {
-        var row = BadgeRows(Load(html)).FirstOrDefault();
-        if (row is null) return null;
-        var name = ParseName(row);
-        return new GameState(appId, string.IsNullOrEmpty(name) ? fallbackName : name, ParseCards(row), ParseHours(row));
+        var page = Load(html).DocumentNode.SelectSingleNode(
+            "//div[contains(concat(' ', normalize-space(@class), ' '), ' badge_gamecard_page ')]");
+        if (page is null) return null;
+        var drops = ByClass(page, "div", "badge_title_stats_drops");
+        if (drops is null || ParseDrops(ByClass(drops, "span", "progress_info_bold")) is not int cards) return null;
+        var name = string.IsNullOrWhiteSpace(fallbackName) ? GameCardsTitle(page) : fallbackName;
+        return new GameState(appId, name, cards, ParseHours(page));
     }
 
     public static bool LooksLoggedIn(string html)
@@ -114,11 +123,22 @@ public static partial class BadgeParser
         return m.Success && double.TryParse(m.Value.Replace(",", ""), NumberStyles.Float, CultureInfo.InvariantCulture, out var h) ? h : 0;
     }
 
-    private static int ParseCards(HtmlNode row)
+    private static int ParseCards(HtmlNode row) => ParseDrops(ByClass(row, "span", "progress_info_bold")) ?? 0;
+
+    /// <summary>"5 card drops remaining" → 5, "No card drops remaining" → 0, anything else → null.</summary>
+    private static int? ParseDrops(HtmlNode? node)
     {
-        var node = ByClass(row, "span", "progress_info_bold");
-        if (node is null) return 0;
-        var m = IntegerRegex().Match(HtmlEntity.DeEntitize(node.InnerText));
-        return m.Success && int.TryParse(m.Value, out var n) ? n : 0;
+        if (node is null) return null;
+        var text = HtmlEntity.DeEntitize(node.InnerText);
+        var m = IntegerRegex().Match(text);
+        if (m.Success) return int.TryParse(m.Value, out var n) ? n : null;
+        return text.Contains("no card drops", StringComparison.OrdinalIgnoreCase) ? 0 : null;
+    }
+
+    /// <summary>The card page's title reads "Game Name Badge".</summary>
+    private static string GameCardsTitle(HtmlNode page)
+    {
+        var title = ParseName(page);
+        return title.EndsWith(" Badge", StringComparison.Ordinal) ? title[..^" Badge".Length].TrimEnd() : title;
     }
 }

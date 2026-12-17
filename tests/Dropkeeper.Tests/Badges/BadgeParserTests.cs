@@ -62,17 +62,44 @@ public class BadgeParserTests
     [Fact]
     public void GameCardsPage_ReturnsUpdatedState()
     {
-        var state = BadgeParser.ParseGameCardsPage(Fixture("gamecards_single.html"), 220, "Fallback");
+        var state = BadgeParser.ParseGameCardsPage(Fixture("gamecards_single.html"), 220, "Half-Life 2");
         Assert.NotNull(state);
         Assert.Equal(220u, state.AppId);
         Assert.Equal("Half-Life 2", state.Name);
         Assert.Equal(5, state.CardsRemaining);
-        Assert.Equal(99, state.HoursPlayed);
+        Assert.Equal(9.9, state.HoursPlayed);
     }
 
     [Fact]
-    public void GameCardsPage_WithoutBadgeRow_IsNull() =>
+    public void GameCardsPage_NoCardDropsRemaining_IsZero()
+    {
+        var state = BadgeParser.ParseGameCardsPage(Fixture("gamecards_no_drops.html"), 220, "Half-Life 2");
+        Assert.NotNull(state);
+        Assert.Equal(0, state.CardsRemaining);
+        Assert.Equal(1204.3, state.HoursPlayed);
+    }
+
+    [Fact]
+    public void GameCardsPage_WithoutFallbackName_UsesPageTitle()
+    {
+        var state = BadgeParser.ParseGameCardsPage(Fixture("gamecards_single.html"), 220, "");
+        Assert.Equal("Half-Life 2", state?.Name);
+    }
+
+    [Fact]
+    public void GameCardsPage_NotAGameCardsPage_IsNull()
+    {
         Assert.Null(BadgeParser.ParseGameCardsPage("<html></html>", 220, "Fallback"));
+        // A badges-list row is not the game's card page: unknown, never "0 cards".
+        Assert.Null(BadgeParser.ParseGameCardsPage(Fixture("badges_page1.html"), 440, "Fallback"));
+    }
+
+    [Fact]
+    public void GameCardsPage_WithoutDropsLine_IsNull()
+    {
+        var html = Fixture("gamecards_single.html").Replace("progress_info_bold", "something_else");
+        Assert.Null(BadgeParser.ParseGameCardsPage(html, 220, "Half-Life 2"));
+    }
 
     [Fact]
     public void LoginPage_NotLoggedIn()

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Dropkeeper.Core.Farming;
 using Dropkeeper.Core.Steam;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Dropkeeper.Core.Badges;
 
@@ -12,11 +14,14 @@ public sealed class SteamBadgeSource : IBadgeSource, IDisposable
     private readonly ISteamSession _session;
     private readonly HttpClient _http;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly ILogger _log;
     private long _lastRequest;
 
-    public SteamBadgeSource(ISteamSession session, HttpMessageHandler? handler = null)
+    /// <remarks>Logs page counts and outcomes only: never a URL, cookie or token.</remarks>
+    public SteamBadgeSource(ISteamSession session, HttpMessageHandler? handler = null, ILogger? log = null)
     {
         _session = session;
+        _log = log ?? NullLogger.Instance;
         _http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false }, disposeHandler: handler is null)
         {
             Timeout = TimeSpan.FromSeconds(30),
@@ -30,6 +35,7 @@ public sealed class SteamBadgeSource : IBadgeSource, IDisposable
         var pages = BadgeParser.ParsePageCount(first);
         for (var page = 2; page <= pages; page++)
             games.AddRange(BadgeParser.ParseBadgesPage(await FetchAsync(BadgesUrl(page), ct)));
+        _log.LogInformation("Badge pages read: {Pages} pages, {Games} games", pages, games.Count);
         return games;
     }
 
@@ -54,8 +60,10 @@ public sealed class SteamBadgeSource : IBadgeSource, IDisposable
     {
         var html = await GetAsync(uri, forceRefresh: false, ct);
         if (BadgeParser.LooksLoggedIn(html)) return html;
+        _log.LogInformation("Steam page looked logged out; retrying with a fresh access token");
         html = await GetAsync(uri, forceRefresh: true, ct);
         if (BadgeParser.LooksLoggedIn(html)) return html;
+        _log.LogWarning("Steam page still looked logged out after a fresh access token");
         throw new SessionExpiredException();
     }
 

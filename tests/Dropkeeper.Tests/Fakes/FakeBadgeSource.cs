@@ -13,6 +13,9 @@ public sealed class FakeBadgeSource(params GameState[] games) : IBadgeSource
 
     public Exception? ThrowOnRead { get; set; }
 
+    /// <summary>GetGameAsync answers null ("unknown": the card page could not be read).</summary>
+    public bool GameReadUnknown { get; set; }
+
     public int AllReads { get { lock (_gate) return _allReads; } }
 
     /// <summary>App ids passed to GetGameAsync, in order.</summary>
@@ -44,6 +47,7 @@ public sealed class FakeBadgeSource(params GameState[] games) : IBadgeSource
         {
             _gameReads.Add(appId);
             if (ThrowOnRead is { } ex) return Task.FromException<GameState?>(ex);
+            if (GameReadUnknown) return Task.FromResult<GameState?>(null);
             return Task.FromResult(_games.FirstOrDefault(g => g.AppId == appId));
         }
     }
