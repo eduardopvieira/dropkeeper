@@ -80,4 +80,8 @@ public class BadgeParserTests
         Assert.False(BadgeParser.LooksLoggedIn(Fixture("login.html")));
         Assert.True(BadgeParser.LooksLoggedIn(Fixture("badges_page1.html")));
     }
+
+    [Fact]
+    public void LoginPage_WithUnencodedGotoProfilePath_NotLoggedIn() =>
+        Assert.False(BadgeParser.LooksLoggedIn(Fixture("login_goto.html")));
 }

@@ -66,8 +66,15 @@ public static partial class BadgeParser
         return SteamIdRegex().IsMatch(html);
     }
 
-    private static bool IsProfileLink(string href) =>
-        href.Contains("/id/", StringComparison.Ordinal) || href.Contains("/profiles/", StringComparison.Ordinal);
+    private static bool IsProfileLink(string href)
+    {
+        if (!Uri.TryCreate(HtmlEntity.DeEntitize(href), UriKind.RelativeOrAbsolute, out var uri)) return false;
+        // Only the path counts; a login link may echo /id/... in its query string.
+        var path = uri.IsAbsoluteUri ? uri.AbsolutePath : href.Split('?', '#')[0];
+        if (path.StartsWith("/login", StringComparison.OrdinalIgnoreCase)) return false;
+        return path.StartsWith("/id/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/profiles/", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static HtmlDocument Load(string html)
     {
