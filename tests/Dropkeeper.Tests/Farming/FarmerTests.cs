@@ -352,6 +352,47 @@ public sealed class FarmerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ExpiredInSolo_ReloginWithReadFailure_RecoversAtNextCheck()
+    {
+        await StartAsync();
+        _badges.ThrowOnRead = new SessionExpiredException();
+        await StepAsync(_session.RaiseNewItems);
+        Assert.Equal(FarmerStatus.NeedsLogin, F.Current.Status);
+
+        await StepAsync(() => _session.RaiseStatus(SessionStatus.NeedsLogin));
+        await StepAsync(() => _session.RaiseStatus(SessionStatus.Connecting));
+        _badges.ThrowOnRead = new HttpRequestException("offline");
+        await StepAsync(() => _session.RaiseStatus(SessionStatus.LoggedIn));
+
+        _badges.ThrowOnRead = null;
+        await AdvanceAsync(TimeSpan.FromMinutes(15));
+
+        Assert.Equal(FarmerStatus.Farming, F.Current.Status);
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+    }
+
+    [Fact]
+    public async Task SettingsUnreadable_LoopSurvives_KeepsLastOptions()
+    {
+        var store = new SettingsStore(SettingsPath);
+        store.Save(new Settings());
+        await StartAsync();
+
+        using (new FileStream(SettingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Throws<IOException>(() => store.Load()); // precondition: the lock is honored here
+            await StepAsync(_session.RaiseNewItems);
+            Assert.Equal(FarmerStatus.Farming, F.Current.Status);
+        }
+
+        _badges.Set(A with { CardsRemaining = 0 });
+        await StepAsync(_session.RaiseNewItems);
+
+        Assert.False(_run!.IsCompleted);
+        Assert.Equal(new uint[] { 20 }, _session.LastDeclared);
+    }
+
+    [Fact]
     public async Task SessionNeedsLogin_StatusNeedsLogin()
     {
         await StartAsync();

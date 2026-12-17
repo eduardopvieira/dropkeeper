@@ -118,8 +118,8 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
-                while (_signals.Reader.TryRead(out var signal)) await HandleAsync(signal, ct);
-                await HandleDeadlinesAsync(ct);
+                while (_signals.Reader.TryRead(out var signal)) await GuardAsync(() => HandleAsync(signal, ct), ct);
+                await GuardAsync(() => HandleDeadlinesAsync(ct), ct);
                 if (_signals.Reader.TryPeek(out _)) continue;
                 await WaitAsync(ct);
             }
@@ -132,6 +132,25 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
                 if (signal is RefreshSignal r) r.Done.TrySetResult();
             if (_declared.Count > 0) await DeclareAsync([]);
         }
+    }
+
+    /// <summary>
+    /// Keeps the loop alive through unexpected failures (I/O, bugs): the step is abandoned and retried at
+    /// the next check.
+    /// </summary>
+    private async Task GuardAsync(Func<Task> step, CancellationToken ct)
+    {
+        try { await step(); }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            ScheduleRetry();
+            Publish();
+        }
+    }
+
+    private void ScheduleRetry()
+    {
+        if (_sessionStatus == SessionStatus.LoggedIn) _nextCheckAt = time.GetUtcNow() + _options.CheckInterval;
     }
 
     private async Task WaitAsync(CancellationToken ct)
@@ -301,10 +320,13 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
         ScheduleCheck();
     }
 
-    /// <summary>Re-check: the current game alone in Solo mode, every badge otherwise.</summary>
+    /// <summary>
+    /// Re-check: the current game alone in Solo mode, every badge otherwise. After an expired session only a
+    /// full read clears NeedsLogin, so the stale Solo plan is not trusted then.
+    /// </summary>
     private async Task CheckAsync(CancellationToken ct)
     {
-        var i = _plan is { Mode: FarmMode.Solo, AppIds: [var appId] } && _games is not null
+        var i = !_needsLogin && _plan is { Mode: FarmMode.Solo, AppIds: [var appId] } && _games is not null
             ? _games.FindIndex(g => g.AppId == appId)
             : -1;
         if (i >= 0)
@@ -346,7 +368,7 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
         catch (Exception) when (!ct.IsCancellationRequested)
         {
             // Retry even before the first successful read (_games is still null then).
-            if (_sessionStatus == SessionStatus.LoggedIn) _nextCheckAt = time.GetUtcNow() + _options.CheckInterval;
+            ScheduleRetry();
             Publish();
             return false;
         }
@@ -392,7 +414,14 @@ public sealed class Farmer(ISteamSession session, IBadgeSource badges, SettingsS
     private void LoadSettings()
     {
         Settings s;
-        lock (_settingsGate) s = settings.Load();
+        try
+        {
+            lock (_settingsGate) s = settings.Load();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return; // file busy (settings window saving, antivirus): keep the last good options
+        }
         _options = s.ToFarmOptions();
         _blocked = s.Blocked ?? [];
     }
