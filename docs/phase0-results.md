@@ -24,7 +24,7 @@ Notas:
   "armazenamento de token NAO e persistente" e pede o QR a cada execucao; isso e aceitavel para o teste
   (o item 1, retomada sem QR, so pode ser verificado onde o armazenamento e persistente, como no Windows).
 - `badges` grava o HTML cru em `probe-out/` (ignorado pelo git). Esses arquivos contem SteamID e nome do perfil:
-  nao os commite sem anonimizar.
+  nao os commite sem anonimizar (troque SteamID, nome, avatares). O probe ja mascara `sessionid` e `webapi_token`/JWTs com `***`; confira mesmo assim antes de commitar.
 - Ctrl+C limpa os jogos declarados e encerra a sessao antes de sair.
 - Cada linha do console tem timestamp. Tokens e cookies nunca sao impressos.
 

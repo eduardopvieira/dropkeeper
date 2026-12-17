@@ -8,6 +8,7 @@ using QRCoder;
 const string OutDir = "probe-out";
 var recheck = TimeSpan.FromMinutes(15);
 
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
 {
@@ -98,7 +99,7 @@ async Task<int> RunCommandAsync()
             await IdleAsync(source, [appId], TimeSpan.FromMinutes(m));
             return 0;
         case "idle" when args is [_, "multi", var min] && double.TryParse(min, out var m):
-            var games = (await source.GetAllAsync(cts.Token)).Where(g => g.CardsRemaining > 0).Take(32).ToList();
+            var games = (await source.GetAllAsync(cts.Token)).Where(g => g.CardsRemaining > 0 && g.HoursPlayed < 3).Take(32).ToList();
             Print($"Declarando {games.Count} jogos (max 32).");
             await IdleAsync(source, games.Select(g => g.AppId).ToList(), TimeSpan.FromMinutes(m));
             return 0;
@@ -129,10 +130,14 @@ async Task SaveRawPagesAsync(IReadOnlyList<GameState> games)
         var token = await session.GetAccessTokenAsync(false, cts.Token);
         var uri = new Uri(url);
         using var req = new HttpRequestMessage(HttpMethod.Get, uri);
-        req.Headers.Add("Cookie", SteamWebCookies.Build(session.SteamId, token).GetCookieHeader(uri));
+        var cookies = SteamWebCookies.Build(session.SteamId, token);
+        RedactingLog.RegisterSecret(token);
+        RedactingLog.RegisterSecret(cookies.GetCookies(uri)["sessionid"]?.Value);
+        req.Headers.Add("Cookie", cookies.GetCookieHeader(uri));
         using var res = await http.SendAsync(req, cts.Token);
         res.EnsureSuccessStatusCode();
-        await File.WriteAllTextAsync(Path.Combine(OutDir, file), await res.Content.ReadAsStringAsync(cts.Token), cts.Token);
+        var html = RedactingLog.Redact(await res.Content.ReadAsStringAsync(cts.Token)); // masks our sessionid, token and any JWT
+        await File.WriteAllTextAsync(Path.Combine(OutDir, file), html, cts.Token);
         Print($"Salvo {OutDir}/{file}");
     }
 
@@ -140,24 +145,34 @@ async Task SaveRawPagesAsync(IReadOnlyList<GameState> games)
     await Task.Delay(TimeSpan.FromSeconds(1), cts.Token);
     if (games.Count > 0)
         await SaveAsync($"{profile}/gamecards/{games[0].AppId}/?l=english", $"gamecards-{games[0].AppId}.html");
-    Print("Os HTMLs contem SteamID e nome do perfil: anonimize antes de commitar (probe-out/ esta no .gitignore).");
+    Print("Os HTMLs contem SteamID e nome do perfil (sessionid e JWTs como webapi_token ja sao mascarados com ***): anonimize antes de commitar (probe-out/ esta no .gitignore).");
 }
 
 async Task IdleAsync(SteamBadgeSource source, IReadOnlyList<uint> appIds, TimeSpan duration)
 {
     var end = DateTimeOffset.Now + duration;
     Print($"Idle de {duration.TotalMinutes:0.#} min em {appIds.Count} jogo(s); termina as {end:HH:mm:ss}.");
+    LogRows("Linha de base", await source.GetAllAsync(cts.Token));
     await session.SetGamesPlayedAsync(appIds);
     while (DateTimeOffset.Now < end)
     {
         var wait = TimeSpan.FromTicks(Math.Min(recheck.Ticks, (end - DateTimeOffset.Now).Ticks));
         await Task.Delay(wait, cts.Token);
         var games = await source.GetAllAsync(cts.Token);
-        Print($"Releitura dos badges (status={session.Status}):");
-        foreach (var g in games.Where(g => appIds.Contains(g.AppId)))
-            Print($"  {g.AppId} {g.Name}: cartas={g.CardsRemaining} horas={g.HoursPlayed:0.0}");
+        LogRows("Releitura", games);
     }
     Print("Tempo cumprido.");
+
+    void LogRows(string label, IReadOnlyList<GameState> games)
+    {
+        Print($"{label} dos badges (status={session.Status}):");
+        foreach (var id in appIds)
+        {
+            var g = games.FirstOrDefault(x => x.AppId == id);
+            if (g is null) Print($"  appid {id} sem cartas restantes (ou fora da lista)");
+            else Print($"  {g.AppId} {g.Name}: cartas={g.CardsRemaining} horas={g.HoursPlayed:0.0}");
+        }
+    }
 }
 
 static void Print(string message) => Console.WriteLine($"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss}] {message}");
