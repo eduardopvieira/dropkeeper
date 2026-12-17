@@ -12,6 +12,8 @@ internal enum ResumeOutcome { LoggedIn, DeleteAndNeedsLogin, Retry }
 
 internal enum LogOffOutcome { Stop, BlockedAndReconnect, Reconnect }
 
+internal enum QrPreparation { None, DropLoggedOnConnection }
+
 /// <summary>
 /// One SteamKit2 connection. A dedicated thread pumps the <see cref="CallbackManager"/>; every
 /// callback (and so every event) runs on that thread. While a login is wanted, any disconnect is
@@ -44,6 +46,7 @@ public sealed class SteamSession : ISteamSession
     private volatile StoredLogin? _login;
     private volatile SessionStatus _status = SessionStatus.Disconnected;
     private TaskCompletionSource _connected = NewTcs();
+    private TaskCompletionSource _disconnected = NewTcs();
     private TaskCompletionSource<bool> _loggedOn = NewTcs<bool>();
     private string? _accessToken;
     private DateTimeOffset _accessTokenRefreshAt;
@@ -113,8 +116,21 @@ public sealed class SteamSession : ISteamSession
         return await LogOnAsync(ct);
     }
 
+    /// <summary>
+    /// What to do before a QR login. A connection that is still logged on (e.g. only the web session
+    /// expired) is dropped first: a second LogOn on a live logged-on connection may never be answered.
+    /// </summary>
+    internal static QrPreparation PrepareQr(bool connected, SessionStatus status) =>
+        connected && status == SessionStatus.LoggedIn ? QrPreparation.DropLoggedOnConnection : QrPreparation.None;
+
     public async Task LoginWithQrAsync(Action<string> onChallengeUrl, CancellationToken ct)
     {
+        // No reconnect (nor logon) with the old token while the QR runs. The stored token is kept
+        // until the new login is saved.
+        _wantOnline = false;
+        _loggedOn.TrySetResult(false);
+        if (PrepareQr(_client.IsConnected, Status) == QrPreparation.DropLoggedOnConnection)
+            await DropConnectionAsync(ct);
         await EnsureConnectedAsync(ct);
         SetStatus(SessionStatus.NeedsLogin);
         var auth = await _client.Authentication.BeginAuthSessionViaQRAsync(new AuthSessionDetails
@@ -131,6 +147,7 @@ public sealed class SteamSession : ISteamSession
         var login = new StoredLogin(result.AccountName, SteamIdFromJwt(result.RefreshToken), result.RefreshToken);
         await _store.SaveAsync(login);
         RememberLogin(login);
+        _accessToken = null; // it belonged to the previous login
         _log.LogInformation("QR login approved for {Account}", login.AccountName);
 
         if (!await LogOnAsync(ct)) throw new InvalidOperationException("Steam rejected the new login.");
@@ -237,6 +254,24 @@ public sealed class SteamSession : ISteamSession
         await connected.Task.WaitAsync(ct);
     }
 
+    /// <summary>Logs off and disconnects cleanly; with <c>_wantOnline</c> false no reconnect follows.</summary>
+    private async Task DropConnectionAsync(CancellationToken ct)
+    {
+        _log.LogInformation("Logging off before a new QR login");
+        var disconnected = _disconnected;
+        SetPlayingBlocked(false);
+        _user.LogOff();
+        _client.Disconnect();
+        try
+        {
+            await disconnected.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        }
+        catch (TimeoutException)
+        {
+            _log.LogWarning("No disconnect confirmation after logging off; continuing");
+        }
+    }
+
     private async Task<bool> LogOnAsync(CancellationToken ct)
     {
         var loggedOn = _loggedOn = NewTcs<bool>();
@@ -307,6 +342,7 @@ public sealed class SteamSession : ISteamSession
     private void OnDisconnected(SteamClient.DisconnectedCallback cb)
     {
         Interlocked.Exchange(ref _connected, NewTcs()).TrySetException(new IOException("Disconnected from Steam."));
+        Interlocked.Exchange(ref _disconnected, NewTcs()).TrySetResult();
         if (_disposed) return;
         if (!_wantOnline)
         {

@@ -38,4 +38,16 @@ public class SteamSessionTests
     [InlineData(EResult.Fail)]
     public void LoggedOff_Other_ReconnectsWithBackoff(EResult result) =>
         Assert.Equal(LogOffOutcome.Reconnect, SteamSession.HandleLoggedOffResult(result));
+
+    [Fact]
+    public void Qr_WhileLoggedOn_DropsTheConnectionFirst() =>
+        Assert.Equal(QrPreparation.DropLoggedOnConnection, SteamSession.PrepareQr(connected: true, SessionStatus.LoggedIn));
+
+    [Theory]
+    [InlineData(true, SessionStatus.NeedsLogin)]
+    [InlineData(true, SessionStatus.Connecting)]
+    [InlineData(false, SessionStatus.Disconnected)]
+    [InlineData(false, SessionStatus.NeedsLogin)]
+    public void Qr_NotLoggedOn_UsesTheConnectionAsIs(bool connected, SessionStatus status) =>
+        Assert.Equal(QrPreparation.None, SteamSession.PrepareQr(connected, status));
 }

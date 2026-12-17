@@ -15,8 +15,8 @@ using Microsoft.Extensions.Logging;
 namespace Dropkeeper.App;
 
 /// <summary>
-/// The shell: builds the session and the Farmer, owns the tray and the windows. Windows never close
-/// on X (they hide to the tray, or minimize when there is no tray); only the tray's "Sair" exits.
+/// The shell: builds the session and the Farmer, owns the tray and the windows. With a tray, X hides
+/// the window and only the tray's "Sair" exits; without one, X exits (ruling R13).
 /// </summary>
 public partial class App : Application
 {
@@ -37,6 +37,7 @@ public partial class App : Application
     private TrayController? _tray;
     private bool _trayAvailable;
     private bool _loggedIn;
+    private bool _resuming;
     private bool _exiting;
     private FarmerStatus? _lastStatus;
     private MainWindow? _main;
@@ -78,7 +79,10 @@ public partial class App : Application
             // already open elsewhere, only from events. Started on the UI thread so Changed arrives here.
             _farmerRun = _farmer.RunAsync(_cts.Token);
 
-            if (await _session.TryResumeAsync(_cts.Token)) OnLoggedIn();
+            _resuming = true;
+            var resumed = await _session.TryResumeAsync(_cts.Token);
+            _resuming = false;
+            if (resumed) OnLoggedIn();
             else ShowLogin();
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested)
@@ -87,8 +91,9 @@ public partial class App : Application
         catch (Exception ex)
         {
             _log.LogError(ex, "Startup failed");
+            _resuming = false;
             if (_session is null) _desktop?.Shutdown(1); // nothing to show: no session, maybe no tray
-            else ShowLogin();
+            else ShowLogin(forceQr: true);
         }
     }
 
@@ -120,14 +125,16 @@ public partial class App : Application
         if (_login is { } login)
         {
             _login = null;
+            (login.DataContext as LoginViewModel)?.StartCommand.Cancel();
             CloseForReal(login);
         }
         ShowMain();
     }
 
+    /// <summary>While the stored login is being resumed, "Abrir" never starts a competing QR login.</summary>
     private void Open()
     {
-        if (_loggedIn) ShowMain();
+        if (_loggedIn || _resuming) ShowMain();
         else ShowLogin();
     }
 
@@ -141,7 +148,11 @@ public partial class App : Application
         Activate(_main);
     }
 
-    private void ShowLogin()
+    /// <summary>
+    /// Shows the login window. The QR starts only when a login is really needed (the session, or the Farmer
+    /// after the web session expired, says NeedsLogin) and no resume is in flight, or when startup failed.
+    /// </summary>
+    private void ShowLogin(bool forceQr = false)
     {
         if (_exiting || _session is null || _store is null) return;
         if (_login is null)
@@ -152,7 +163,9 @@ public partial class App : Application
             HideOnClose(_login);
         }
         Activate(_login);
-        if (_login.DataContext is LoginViewModel { StartCommand.IsRunning: false, CanRetry: false } idle)
+        var needed = forceQr
+            || (!_resuming && (_session.Status == SessionStatus.NeedsLogin || _lastStatus == FarmerStatus.NeedsLogin));
+        if (needed && _login.DataContext is LoginViewModel { StartCommand.IsRunning: false, CanRetry: false } idle)
             idle.StartCommand.Execute(null);
     }
 
@@ -167,8 +180,9 @@ public partial class App : Application
     {
         if (_exiting || ReferenceEquals(window.Tag, CloseToken)) return;
         e.Cancel = true;
-        if (_trayAvailable) window.Hide();
-        else window.WindowState = WindowState.Minimized;
+        // Without a tray (no host, or startup failed before it existed) closing is the only way out (ruling R13).
+        if (_trayAvailable && _tray is not null) window.Hide();
+        else _ = ExitAsync();
     };
 
     private static void CloseForReal(Window window)
