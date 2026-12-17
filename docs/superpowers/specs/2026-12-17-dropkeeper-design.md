@@ -1,4 +1,4 @@
-# Idle Master Rebirth: design
+# Dropkeeper: design
 
 Data: 2026-12-17
 
@@ -111,16 +111,16 @@ Também descartado: UI em Electron/Tauri (pesado ou mistura de linguagens).
 Um processo e um projeto de aplicação, com o núcleo separado da UI para poder ser testado:
 
 ```
-IdleMasterRebirth.App   (Avalonia: janelas, bandeja, ViewModels, temas)
+Dropkeeper.App   (Avalonia: janelas, bandeja, ViewModels, temas)
         │
-IdleMasterRebirth.Core  (sem dependência de UI)
+Dropkeeper.Core  (sem dependência de UI)
    ├─ SteamSession      conexão SteamKit2, login QR, reconexão, callbacks
    ├─ TokenStore        grava/lê o refresh token num cofre do SO
    ├─ BadgeReader       busca e faz parse de /badges e /gamecards
    ├─ FarmPlanner       algoritmo puro: estado dos jogos → o que rodar agora
    ├─ Farmer            laço principal: aplica o plano, reage a eventos, temporiza
    └─ Settings          JSON simples (lista de bloqueio, limiar de horas, tema...)
-IdleMasterRebirth.Tests
+Dropkeeper.Tests
 ```
 
 ### Login e tokens
@@ -131,7 +131,7 @@ IdleMasterRebirth.Tests
    o refresh token.
 3. `TokenStore` grava **apenas o refresh token** (e o nome da conta/SteamID):
    - **Windows:** DPAPI (`ProtectedData`, escopo `CurrentUser`) num arquivo em
-     `%APPDATA%\IdleMasterRebirth\`.
+     `%APPDATA%\Dropkeeper\`.
    - **Linux:** Secret Service (libsecret: chaveiro do GNOME ou KWallet).
    - **Decisão minha:** se no Linux não houver Secret Service disponível, o programa
      **não grava nada** e pede o QR a cada abertura, avisando o motivo na tela. Nunca
@@ -207,7 +207,7 @@ fácil de trocar.
 Janela principal:
 
 ```
-┌ Idle Master Rebirth ────────────────────────── fulano ▾ ┐
+┌ Dropkeeper ────────────────────────── fulano ▾ ┐
 │ ┌ STATUS ─────┐ ┌ CARTAS ─────────────┐  [ Pausar ]     │
 │ │ ● Farmando  │ │ 87 em 31 jogos      │                 │
 │ └─────────────┘ └─────────────────────┘                 │
@@ -232,7 +232,7 @@ Janela principal:
 
 ## Distribuição e repositório
 
-- Repositório git, no GitHub como **privado** (`idle-master-rebirth`), pronto para virar público.
+- Repositório git, no GitHub como **privado** (`dropkeeper`), pronto para virar público.
 - `dotnet publish` **self-contained, single-file** para `win-x64` e `linux-x64`.
   Executável portátil, sem instalador (*decisão minha*).
 - **GitHub Actions:** build e testes em todo push/PR (Windows e Linux). Ao criar uma tag
@@ -241,8 +241,8 @@ Janela principal:
   termos da Steam), LICENSE (MIT) e créditos ao Idle Master original como inspiração.
 - Sem checagem de atualização dentro do programa. O usuário baixa as novas versões pela
   página de Releases.
-- Dados do usuário: `%APPDATA%\IdleMasterRebirth\` (Windows) e
-  `~/.config/idle-master-rebirth/` (Linux).
+- Dados do usuário: `%APPDATA%\Dropkeeper\` (Windows) e
+  `~/.config/dropkeeper/` (Linux).
 
 ## Plano de validação (Fase 0, passa ou não passa)
 
