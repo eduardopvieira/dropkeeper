@@ -282,6 +282,41 @@ public sealed class FarmerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task RunNow_MarksOnlyThatRow()
+    {
+        await StartAsync();
+
+        await StepAsync(() => F.RunNow(30));
+
+        Assert.True(F.Current.Games.Single(g => g.AppId == 30).IsRunNow);
+        Assert.All(F.Current.Games.Where(g => g.AppId != 30), g => Assert.False(g.IsRunNow));
+    }
+
+    [Fact]
+    public async Task RunNow_SameGameAgain_ReturnsToAutomatic()
+    {
+        await StartAsync();
+        await StepAsync(() => F.RunNow(30));
+
+        await StepAsync(() => F.RunNow(30));
+
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+        Assert.All(F.Current.Games, g => Assert.False(g.IsRunNow));
+    }
+
+    [Fact]
+    public async Task ApplySettings_ClearsRunNow()
+    {
+        await StartAsync();
+        await StepAsync(() => F.RunNow(30));
+
+        await F.ApplySettingsAsync().WaitAsync(StepTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+        Assert.All(F.Current.Games, g => Assert.False(g.IsRunNow));
+    }
+
+    [Fact]
     public async Task UserPause_ClearsGames_ResumeRedeclares()
     {
         await StartAsync();
@@ -491,12 +526,12 @@ public sealed class FarmerTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task RefreshAll_ReadsAllAndReplans()
+    public async Task ApplySettings_ReadsAllAndReplans()
     {
         await StartAsync();
         _badges.Set(A with { CardsRemaining = 0 });
 
-        await F.RefreshAllAsync().WaitAsync(StepTimeout, TestContext.Current.CancellationToken);
+        await F.ApplySettingsAsync().WaitAsync(StepTimeout, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, _badges.AllReads);
         Assert.Equal(new uint[] { 20 }, _session.LastDeclared);

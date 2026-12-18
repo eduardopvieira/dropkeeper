@@ -41,8 +41,8 @@
             <TextBlock Text="{x:Static res:Strings.GlyphCards}" />
           </StackPanel>
           <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Classes="icon" Content="{x:Static res:Strings.GlyphRunNow}"
-                    ToolTip.Tip="{x:Static res:Strings.RunNowTip}"
+            <Button Classes="icon" Content="{Binding RunNowGlyph}"
+                    ToolTip.Tip="{Binding RunNowTip}"
                     Command="{Binding #Root.((vm:MainViewModel)DataContext).RunNowCommand}"
                     CommandParameter="{Binding AppId}" />
             <Button Classes="icon" Content="{x:Static res:Strings.GlyphBlock}"

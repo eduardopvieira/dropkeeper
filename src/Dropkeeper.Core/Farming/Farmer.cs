@@ -36,7 +36,7 @@ public sealed class Farmer(
     private sealed record PauseSignal(bool Paused) : FarmerSignal;
     private sealed record RunNowSignal(uint AppId) : FarmerSignal;
     private sealed record ReplanSignal : FarmerSignal;
-    private sealed record RefreshSignal(TaskCompletionSource Done) : FarmerSignal;
+    private sealed record ApplySettingsSignal(TaskCompletionSource Done) : FarmerSignal;
 
     private readonly Channel<FarmerSignal> _signals =
         Channel.CreateUnbounded<FarmerSignal>(new UnboundedChannelOptions { SingleReader = true });
@@ -98,10 +98,14 @@ public sealed class Farmer(
 
     public void Unblock(uint appId) => UpdateBlocked(b => b.Remove(appId));
 
-    public Task RefreshAllAsync()
+    /// <summary>
+    /// The settings were saved: drops any "Rodar agora" (the new settings decide again), reads every badge
+    /// and replans with the new options.
+    /// </summary>
+    public Task ApplySettingsAsync()
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!_signals.Writer.TryWrite(new RefreshSignal(done))) done.TrySetResult();
+        if (!_signals.Writer.TryWrite(new ApplySettingsSignal(done))) done.TrySetResult();
         return done.Task;
     }
 
@@ -145,7 +149,7 @@ public sealed class Farmer(
         {
             _signals.Writer.TryComplete();
             while (_signals.Reader.TryRead(out var signal))
-                if (signal is RefreshSignal r) r.Done.TrySetResult();
+                if (signal is ApplySettingsSignal r) r.Done.TrySetResult();
             if (_declared.Count > 0) await DeclareAsync([]);
         }
     }
@@ -263,6 +267,13 @@ public sealed class Farmer(
                 ScheduleCheck();
                 break;
 
+            case RunNowSignal r when _runNow == r.AppId:
+                // The same game again: back to the automatic plan.
+                _log.LogInformation("Run now cleared: {AppId}", r.AppId);
+                _runNow = null;
+                await ReplanAsync(force: false, ct);
+                break;
+
             case RunNowSignal r:
                 _log.LogInformation("Run now: {AppId}", r.AppId);
                 _runNow = r.AppId;
@@ -273,9 +284,11 @@ public sealed class Farmer(
                 await ReplanAsync(force: false, ct);
                 break;
 
-            case RefreshSignal r:
+            case ApplySettingsSignal r:
                 try
                 {
+                    if (_runNow is uint pinned) _log.LogInformation("Settings changed: run now cleared ({AppId})", pinned);
+                    _runNow = null;
                     if (_sessionStatus == SessionStatus.LoggedIn) await LoadAllAsync(ct);
                     else Publish();
                 }
@@ -531,7 +544,8 @@ public sealed class Farmer(
                 : active.Mode == FarmMode.Solo ? GameRowState.Dropping
                 : GameRowState.Accumulating;
             var progress = threshold <= 0 ? 1 : Math.Clamp(g.HoursPlayed / threshold, 0, 1);
-            return new GameRow(g.AppId, g.Name, g.CardsRemaining, g.HoursPlayed, state, progress);
+            return new GameRow(
+                g.AppId, g.Name, g.CardsRemaining, g.HoursPlayed, state, progress, IsRunNow: _runNow == g.AppId);
         }).ToList();
 
         var farmable = rows.Where(r => r.State != GameRowState.Blocked).ToList();

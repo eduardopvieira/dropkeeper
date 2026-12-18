@@ -28,6 +28,15 @@ public sealed partial class GameRowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(StateLabel), nameof(StateBrushKey), nameof(ShowProgress))]
     public partial GameRowState State { get; private set; }
 
+    /// <summary>Picked by the user with "Rodar agora"; its ▶ turns into "back to automatic".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StateLabel), nameof(RunNowGlyph), nameof(RunNowTip))]
+    public partial bool IsRunNow { get; private set; }
+
+    public string RunNowGlyph => IsRunNow ? Strings.GlyphRunNowCancel : Strings.GlyphRunNow;
+
+    public string RunNowTip => IsRunNow ? Strings.RunNowCancelTip : Strings.RunNowTip;
+
     /// <summary>0..1: hours played toward the threshold.</summary>
     [ObservableProperty]
     public partial double HoursProgress { get; private set; }
@@ -35,7 +44,7 @@ public sealed partial class GameRowViewModel : ObservableObject
     [ObservableProperty]
     public partial string? CoverPath { get; set; }
 
-    public string StateLabel => State switch
+    public string StateLabel => IsRunNow && State == GameRowState.Dropping ? Strings.StateRunNow : State switch
     {
         GameRowState.Dropping => Strings.StateDropping,
         GameRowState.Accumulating => Strings.StateAccumulating,
@@ -57,6 +66,7 @@ public sealed partial class GameRowViewModel : ObservableObject
         Name = row.Name;
         CardsRemaining = row.CardsRemaining;
         State = row.State;
+        IsRunNow = row.IsRunNow;
         HoursProgress = row.HoursProgress;
     }
 }

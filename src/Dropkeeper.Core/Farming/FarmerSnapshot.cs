@@ -10,7 +10,8 @@ public sealed record GameRow(
     int CardsRemaining,
     double HoursPlayed,
     GameRowState State,
-    double HoursProgress /* 0..1 toward threshold */);
+    double HoursProgress /* 0..1 toward threshold */,
+    bool IsRunNow = false /* the user picked it with "Rodar agora" */);
 
 public sealed record FarmerSnapshot(
     FarmerStatus Status,

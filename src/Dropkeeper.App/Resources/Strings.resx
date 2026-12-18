@@ -103,6 +103,15 @@
   <data name="RunNowTip" xml:space="preserve">
     <value>Rodar agora</value>
   </data>
+  <data name="RunNowCancelTip" xml:space="preserve">
+    <value>Voltar ao automático</value>
+  </data>
+  <data name="StateRunNow" xml:space="preserve">
+    <value>rodando agora</value>
+  </data>
+  <data name="GlyphRunNowCancel" xml:space="preserve">
+    <value>■</value>
+  </data>
   <data name="BlockTip" xml:space="preserve">
     <value>Bloquear</value>
   </data>

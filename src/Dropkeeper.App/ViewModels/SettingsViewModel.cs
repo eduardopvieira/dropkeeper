@@ -62,7 +62,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
         ErrorText = null;
-        _ = _farmer.RefreshAllAsync(); // the Farmer reloads the settings when it plans
+        _ = _farmer.ApplySettingsAsync(); // reloads them, and drops any "Rodar agora"
         Saved?.Invoke();
     }
 }
