@@ -1,10 +1,22 @@
+using System.Text.Json.Serialization;
 using Dropkeeper.Core.Farming;
 
 namespace Dropkeeper.Core.Storage;
 
 public sealed class Settings
 {
+    /// <summary>Written as its name ("Auto", "Solo", "Multi") so the file stays readable.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<FarmStrategy>))]
+    public FarmStrategy Strategy { get; set; } = FarmStrategy.Auto;
+
     public double HoursUntilCardDrops { get; set; } = 3;
+
+    /// <summary>How many games farm together (Auto and Multi), 1 to 32.</summary>
+    public int MaxConcurrentGames { get; set; } = 32;
+
+    /// <summary>Hours one game farms alone before the next one gets a turn (Auto and Solo), 1 to 24.</summary>
+    public int SoloHoursPerGame { get; set; } = 10;
+
     public int IdleRecheckHours { get; set; } = 8;
     public HashSet<uint> Blocked { get; set; } = [];
     public string Theme { get; set; } = "B";
@@ -16,8 +28,9 @@ public sealed class Settings
         var idle = Math.Clamp(IdleRecheckHours, 1, 48);
         return new FarmOptions(
             HoursUntilCardDrops: hours,
-            MaxConcurrentGames: 32,
-            MaxSoloTime: TimeSpan.FromHours(10),
-            IdleFarmingPeriod: TimeSpan.FromHours(idle));
+            MaxConcurrentGames: Math.Clamp(MaxConcurrentGames, 1, 32),
+            MaxSoloTime: TimeSpan.FromHours(Math.Clamp(SoloHoursPerGame, 1, 24)),
+            IdleFarmingPeriod: TimeSpan.FromHours(idle),
+            Strategy: Enum.IsDefined(Strategy) ? Strategy : FarmStrategy.Auto);
     }
 }

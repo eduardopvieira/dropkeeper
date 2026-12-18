@@ -101,6 +101,36 @@ public sealed class GameListTests : IDisposable
         }, ct);
     }
 
+    [Fact]
+    public async Task ModeBand_ClickSelectsAndSavesTheMode()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var session = new FakeSteamSession();
+        var store = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var farmer = new Farmer(session, new FakeBadgeSource(), store, TimeProvider.System);
+        using var covers = new CoverCache(Path.Combine(_dir, "covers"), new StubHandler(_ => throw new HttpRequestException("offline")));
+
+        await HeadlessApp.Session.Value.Dispatch(() =>
+        {
+            var vm = new MainViewModel(farmer, session, covers);
+            var window = new MainWindow { DataContext = vm };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Button Segment(string text) =>
+                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text));
+            Assert.Contains("selected", Segment(Strings.ModeAuto).Classes);
+
+            Click(window, Segment(Strings.ModeMulti));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Contains("selected", Segment(Strings.ModeMulti).Classes);
+            Assert.DoesNotContain("selected", Segment(Strings.ModeAuto).Classes);
+            Assert.Equal(FarmStrategy.Multi, store.Load().Strategy);
+            window.Close();
+            return Task.FromResult(true);
+        }, ct);
+    }
+
     private static Button Named(Window window, string name) =>
         window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == name);
 

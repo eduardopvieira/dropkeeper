@@ -117,4 +117,36 @@ public class FarmPlannerTests
         var plan = FarmPlanner.Plan(In([G(1, hours: 5), G(2, hours: 5)], blocked: [1]));
         Assert.Equal(new uint[] { 2 }, plan.AppIds);
     }
+
+    [Fact]
+    public void StrategySolo_FarmsOneGameEvenWithoutHours()
+    {
+        var plan = FarmPlanner.Plan(In([G(10), G(5, hours: 1)], options: new FarmOptions(Strategy: FarmStrategy.Solo)));
+        Assert.Equal(FarmMode.Solo, plan.Mode);
+        Assert.Equal(new uint[] { 10 }, plan.AppIds);
+    }
+
+    [Fact]
+    public void StrategyMulti_FarmsTogetherEvenWhenReady()
+    {
+        var plan = FarmPlanner.Plan(In([G(10, hours: 8), G(5), G(7, hours: 4)], options: new FarmOptions(Strategy: FarmStrategy.Multi)));
+        Assert.Equal(FarmMode.Multi, plan.Mode);
+        Assert.Equal(new uint[] { 10, 5, 7 }, plan.AppIds);
+    }
+
+    [Fact]
+    public void StrategyMulti_CappedAtTheConfiguredCount()
+    {
+        var games = Enumerable.Range(1, 10).Select(i => G((uint)i, hours: 5));
+        var plan = FarmPlanner.Plan(In(games, options: new FarmOptions(MaxConcurrentGames: 4, Strategy: FarmStrategy.Multi)));
+        Assert.Equal(new uint[] { 1, 2, 3, 4 }, plan.AppIds);
+    }
+
+    [Fact]
+    public void RunNow_OverridesStrategyMulti()
+    {
+        var plan = FarmPlanner.Plan(In([G(10), G(5)], runNow: 5, options: new FarmOptions(Strategy: FarmStrategy.Multi)));
+        Assert.Equal(FarmMode.Solo, plan.Mode);
+        Assert.Equal(new uint[] { 5 }, plan.AppIds);
+    }
 }

@@ -24,6 +24,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { s = new Settings(); }
         HoursUntilCardDrops = s.HoursUntilCardDrops;
         IdleRecheckHours = s.IdleRecheckHours;
+        MaxConcurrentGames = s.MaxConcurrentGames;
+        SoloHoursPerGame = s.SoloHoursPerGame;
     }
 
     /// <summary>Raised after a successful save, so the window closes.</summary>
@@ -43,6 +45,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => SetProperty(ref field, Math.Clamp(value, 1, 48));
     }
 
+    /// <summary>1 to 32 (Steam's limit).</summary>
+    public int MaxConcurrentGames
+    {
+        get;
+        set => SetProperty(ref field, Math.Clamp(value, 1, 32));
+    }
+
+    /// <summary>1 to 24.</summary>
+    public int SoloHoursPerGame
+    {
+        get;
+        set => SetProperty(ref field, Math.Clamp(value, 1, 24));
+    }
+
     [ObservableProperty]
     public partial string? ErrorText { get; private set; }
 
@@ -54,6 +70,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             var s = _store.Load();
             s.HoursUntilCardDrops = HoursUntilCardDrops;
             s.IdleRecheckHours = IdleRecheckHours;
+            s.MaxConcurrentGames = MaxConcurrentGames;
+            s.SoloHoursPerGame = SoloHoursPerGame;
             _store.Save(s);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

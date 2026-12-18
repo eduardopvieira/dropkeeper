@@ -20,6 +20,20 @@
                      TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Spacing="6">
+          <TextBlock Text="{x:Static res:Strings.SettingsMaxGames}" FontWeight="SemiBold" />
+          <NumericUpDown Value="{Binding MaxConcurrentGames}" Minimum="1" Maximum="32" Increment="1"
+                         FormatString="0" HorizontalAlignment="Left" Width="140" />
+          <TextBlock Text="{x:Static res:Strings.SettingsMaxGamesHint}" FontSize="12" Opacity="0.6"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Text="{x:Static res:Strings.SettingsSoloHours}" FontWeight="SemiBold" />
+          <NumericUpDown Value="{Binding SoloHoursPerGame}" Minimum="1" Maximum="24" Increment="1"
+                         FormatString="0" HorizontalAlignment="Left" Width="140" />
+          <TextBlock Text="{x:Static res:Strings.SettingsSoloHoursHint}" FontSize="12" Opacity="0.6"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="6">
           <TextBlock Text="{x:Static res:Strings.SettingsIdle}" FontWeight="SemiBold" />
           <NumericUpDown Value="{Binding IdleRecheckHours}" Minimum="1" Maximum="48" Increment="1"
                          FormatString="0" HorizontalAlignment="Left" Width="140" />

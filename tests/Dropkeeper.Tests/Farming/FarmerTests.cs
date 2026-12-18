@@ -330,6 +330,34 @@ public sealed class FarmerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task SetStrategy_SavesAndReplans_WithoutReadingBadges()
+    {
+        await StartAsync();
+
+        await StepAsync(() => F.SetStrategy(FarmStrategy.Multi));
+
+        Assert.Equal(FarmStrategy.Multi, new SettingsStore(SettingsPath).Load().Strategy);
+        Assert.Equal(new uint[] { 10, 20, 30 }, _session.LastDeclared);
+        Assert.Equal(1, _badges.AllReads);
+        Assert.Equal(FarmStrategy.Multi, F.Current.Options?.Strategy);
+
+        await StepAsync(() => F.SetStrategy(FarmStrategy.Solo));
+        Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
+    }
+
+    [Fact]
+    public async Task SetStrategy_ClearsRunNow()
+    {
+        await StartAsync();
+        await StepAsync(() => F.RunNow(30));
+
+        await StepAsync(() => F.SetStrategy(FarmStrategy.Multi));
+
+        Assert.Equal(new uint[] { 10, 20, 30 }, _session.LastDeclared);
+        Assert.All(F.Current.Games, g => Assert.False(g.IsRunNow));
+    }
+
+    [Fact]
     public async Task UserPause_ClearsGames_ResumeRedeclares()
     {
         await StartAsync();

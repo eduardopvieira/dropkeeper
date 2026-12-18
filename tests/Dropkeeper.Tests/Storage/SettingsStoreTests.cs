@@ -1,4 +1,5 @@
 using Xunit;
+using Dropkeeper.Core.Farming;
 using Dropkeeper.Core.Storage;
 
 namespace Dropkeeper.Tests.Storage;
@@ -70,5 +71,41 @@ public class SettingsStoreTests : IDisposable
         Assert.Equal(TimeSpan.FromHours(1), low.IdleRecheck);
         Assert.Equal(3, nan.HoursUntilCardDrops);
         Assert.True(high.MaxConcurrentGames > 0 && high.SoloLimit > TimeSpan.Zero);
+    }
+
+    [Fact]
+    public void Settings_ModeAndItsValues_RoundTrip_AsReadableJson()
+    {
+        var store = new SettingsStore(FilePath);
+        store.Save(new Settings { Strategy = FarmStrategy.Multi, MaxConcurrentGames = 12, SoloHoursPerGame = 4 });
+
+        Assert.Contains("\"Multi\"", File.ReadAllText(FilePath));
+        var loaded = store.Load();
+        Assert.Equal(FarmStrategy.Multi, loaded.Strategy);
+        Assert.Equal(12, loaded.MaxConcurrentGames);
+        Assert.Equal(4, loaded.SoloHoursPerGame);
+    }
+
+    [Fact]
+    public void Settings_Defaults_AutomaticWith32GamesAnd10Hours()
+    {
+        var s = new Settings();
+        Assert.Equal(FarmStrategy.Auto, s.Strategy);
+        Assert.Equal(32, s.MaxConcurrentGames);
+        Assert.Equal(10, s.SoloHoursPerGame);
+    }
+
+    [Fact]
+    public void Settings_ToFarmOptions_ClampsModeValues()
+    {
+        var low = new Settings { MaxConcurrentGames = 0, SoloHoursPerGame = 0, Strategy = (FarmStrategy)99 }.ToFarmOptions();
+        Assert.Equal(1, low.MaxConcurrentGames);
+        Assert.Equal(TimeSpan.FromHours(1), low.SoloLimit);
+        Assert.Equal(FarmStrategy.Auto, low.Strategy);
+
+        var high = new Settings { MaxConcurrentGames = 99, SoloHoursPerGame = 99, Strategy = FarmStrategy.Solo }.ToFarmOptions();
+        Assert.Equal(32, high.MaxConcurrentGames);
+        Assert.Equal(TimeSpan.FromHours(24), high.SoloLimit);
+        Assert.Equal(FarmStrategy.Solo, high.Strategy);
     }
 }

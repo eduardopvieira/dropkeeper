@@ -4,6 +4,7 @@
         xmlns:vm="using:Dropkeeper.App.ViewModels"
         xmlns:conv="using:Dropkeeper.App.Converters"
         xmlns:views="using:Dropkeeper.App.Views"
+        xmlns:farm="using:Dropkeeper.Core.Farming"
         x:Class="Dropkeeper.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="{x:Static res:Strings.AppName}"
@@ -80,6 +81,24 @@
         </StackPanel>
       </Button>
     </Grid>
+
+    <!-- Mode band: Automático | Um por vez | Vários juntos, with one line on what the mode does. -->
+    <StackPanel DockPanel.Dock="Top" Margin="12,0,12,10" Spacing="4">
+      <Border Background="{DynamicResource Surface}" CornerRadius="8" Padding="3">
+        <Grid ColumnDefinitions="*,3,*,3,*">
+          <Button Classes="segment" Classes.selected="{Binding IsModeAuto}"
+                  Content="{x:Static res:Strings.ModeAuto}"
+                  Command="{Binding SetModeCommand}" CommandParameter="{x:Static farm:FarmStrategy.Auto}" />
+          <Button Grid.Column="2" Classes="segment" Classes.selected="{Binding IsModeSolo}"
+                  Content="{x:Static res:Strings.ModeSolo}"
+                  Command="{Binding SetModeCommand}" CommandParameter="{x:Static farm:FarmStrategy.Solo}" />
+          <Button Grid.Column="4" Classes="segment" Classes.selected="{Binding IsModeMulti}"
+                  Content="{x:Static res:Strings.ModeMulti}"
+                  Command="{Binding SetModeCommand}" CommandParameter="{x:Static farm:FarmStrategy.Multi}" />
+        </Grid>
+      </Border>
+      <TextBlock Margin="2,0" Text="{Binding ModeHint}" FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
+    </StackPanel>
 
     <TextBlock DockPanel.Dock="Top" Margin="14,0,14,8" TextWrapping="Wrap"
                Foreground="{DynamicResource Danger}" Text="{Binding ErrorText}"

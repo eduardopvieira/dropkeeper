@@ -184,6 +184,50 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Mode_FollowsTheSnapshot_HintShowsTheConfiguredValues()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+        Assert.True(vm.IsModeAuto);
+        Assert.Contains("3 h", vm.ModeHint);
+
+        vm.Apply(Snapshot(FarmerStatus.Farming) with { Options = new FarmOptions(MaxConcurrentGames: 12, Strategy: FarmStrategy.Multi) });
+        Assert.True(vm.IsModeMulti);
+        Assert.False(vm.IsModeAuto);
+        Assert.Contains("12", vm.ModeHint);
+
+        vm.Apply(Snapshot(FarmerStatus.Farming) with { Options = new FarmOptions(MaxSoloTime: TimeSpan.FromHours(4), Strategy: FarmStrategy.Solo) });
+        Assert.True(vm.IsModeSolo);
+        Assert.Contains("4 h", vm.ModeHint);
+
+        vm.Apply(Snapshot(FarmerStatus.Farming)); // a snapshot without options keeps the mode
+        Assert.True(vm.IsModeSolo);
+    }
+
+    [Fact]
+    public void SetMode_SavesAndSelectsAtOnce()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+
+        vm.SetModeCommand.Execute(FarmStrategy.Multi);
+
+        Assert.True(vm.IsModeMulti);
+        Assert.Equal(FarmStrategy.Multi, new SettingsStore(SettingsPath).Load().Strategy);
+        Assert.Null(vm.ErrorText);
+    }
+
+    [Fact]
+    public void SetMode_SettingsUnwritable_ShowsErrorAndKeepsTheMode()
+    {
+        Directory.CreateDirectory(SettingsPath);
+        var vm = new MainViewModel(_farmer, _session, _cache);
+
+        vm.SetModeCommand.Execute(FarmStrategy.Solo);
+
+        Assert.NotNull(vm.ErrorText);
+        Assert.True(vm.IsModeAuto);
+    }
+
+    [Fact]
     public async Task Logout_LogsOutThenRaisesLoggedOut()
     {
         var vm = new MainViewModel(_farmer, _session, _cache);

@@ -20,4 +20,5 @@ public sealed record FarmerSnapshot(
     int GameCount,
     int SoloCount,
     int MultiCount,
-    string? ErrorMessage);
+    string? ErrorMessage,
+    FarmOptions? Options = null /* the settings in use, for the mode band */);

@@ -103,6 +103,42 @@ public sealed partial class MainViewModel : ObservableObject
         await Task.Delay(RefreshCooldown, _time);
     }
 
+    /// <summary>The mode in use: from the Farmer's snapshots, or the user's click until the next one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsModeAuto), nameof(IsModeSolo), nameof(IsModeMulti), nameof(ModeHint))]
+    public partial FarmStrategy Mode { get; private set; }
+
+    public bool IsModeAuto => Mode == FarmStrategy.Auto;
+    public bool IsModeSolo => Mode == FarmStrategy.Solo;
+    public bool IsModeMulti => Mode == FarmStrategy.Multi;
+
+    private FarmOptions _modeOptions = new();
+
+    /// <summary>One line under the band saying what the mode does, with the values from the settings.</summary>
+    public string ModeHint => Mode switch
+    {
+        FarmStrategy.Solo => string.Format(Strings.ModeSoloHint, _modeOptions.SoloLimit.TotalHours),
+        FarmStrategy.Multi => string.Format(Strings.ModeMultiHint, _modeOptions.MaxConcurrentGames),
+        _ => string.Format(Strings.ModeAutoHint, _modeOptions.HoursUntilCardDrops),
+    };
+
+    [RelayCommand]
+    private void SetMode(FarmStrategy mode)
+    {
+        if (mode == Mode) return;
+        try
+        {
+            _farmer.SetStrategy(mode);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ErrorText = Strings.ErrorSettingsBusy;
+            return;
+        }
+        ErrorText = null;
+        Mode = mode;
+    }
+
     [RelayCommand]
     private void RunNow(uint appId) => _farmer.RunNow(appId);
 
@@ -161,6 +197,12 @@ public sealed partial class MainViewModel : ObservableObject
             ? string.Format(Strings.CardsFormatOne, snapshot.TotalCards)
             : string.Format(Strings.CardsFormat, snapshot.TotalCards, snapshot.GameCount);
         AccountName = _session.AccountName ?? "";
+        if (snapshot.Options is { } options)
+        {
+            _modeOptions = options;
+            Mode = options.Strategy;
+            OnPropertyChanged(nameof(ModeHint)); // the values may change while the mode stays
+        }
         UpdateRows(snapshot.Games.Where(g => g.State != GameRowState.Blocked).ToList());
     }
 

@@ -158,10 +158,10 @@
     <value>Dropkeeper — configurações</value>
   </data>
   <data name="SettingsHours" xml:space="preserve">
-    <value>Horas até as cartas caírem</value>
+    <value>Horas até as cartas caírem (Automático)</value>
   </data>
   <data name="SettingsHoursHint" xml:space="preserve">
-    <value>Jogos com menos horas acumulam tempo juntos antes de dropar sozinhos. 0 faz todos droparem sozinhos.</value>
+    <value>No modo Automático, jogos com menos horas rodam juntos; ao chegar a esse valor, cada um roda sozinho.</value>
   </data>
   <data name="SettingsIdle" xml:space="preserve">
     <value>Nova verificação quando tudo acabar (horas)</value>
@@ -189,5 +189,35 @@
   </data>
   <data name="GlyphCards" xml:space="preserve">
     <value>▣</value>
+  </data>
+  <data name="ModeAuto" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="ModeSolo" xml:space="preserve">
+    <value>Um por vez</value>
+  </data>
+  <data name="ModeMulti" xml:space="preserve">
+    <value>Vários juntos</value>
+  </data>
+  <data name="ModeAutoHint" xml:space="preserve">
+    <value>Vários jogos juntos até cada um passar de {0:0.#} h; depois, um de cada vez.</value>
+  </data>
+  <data name="ModeSoloHint" xml:space="preserve">
+    <value>Um jogo de cada vez; passa para o próximo quando as cartas acabam ou depois de {0:0.#} h.</value>
+  </data>
+  <data name="ModeMultiHint" xml:space="preserve">
+    <value>Até {0} jogos ao mesmo tempo, sem parar em nenhum.</value>
+  </data>
+  <data name="SettingsMaxGames" xml:space="preserve">
+    <value>Jogos ao mesmo tempo</value>
+  </data>
+  <data name="SettingsMaxGamesHint" xml:space="preserve">
+    <value>Usado nos modos Automático e Vários juntos. A Steam aceita até 32.</value>
+  </data>
+  <data name="SettingsSoloHours" xml:space="preserve">
+    <value>Horas em cada jogo antes de trocar</value>
+  </data>
+  <data name="SettingsSoloHoursHint" xml:space="preserve">
+    <value>Usado nos modos Automático e Um por vez.</value>
   </data>
 </root>

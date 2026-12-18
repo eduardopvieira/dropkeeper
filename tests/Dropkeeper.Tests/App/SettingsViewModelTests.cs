@@ -46,4 +46,33 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal(1, saved);
         Assert.Null(vm.ErrorText);
     }
+
+    [Fact]
+    public void ModeValues_ClampAndSave_KeepingTheMode()
+    {
+        var store = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        store.Save(new Settings { Strategy = FarmStrategy.Solo, MaxConcurrentGames = 20, SoloHoursPerGame = 6 });
+        var farmer = new Farmer(new FakeSteamSession(), new FakeBadgeSource(), store, TimeProvider.System);
+        var vm = new SettingsViewModel(store, farmer);
+        Assert.Equal(20, vm.MaxConcurrentGames);
+        Assert.Equal(6, vm.SoloHoursPerGame);
+
+        vm.MaxConcurrentGames = 0;
+        Assert.Equal(1, vm.MaxConcurrentGames);
+        vm.MaxConcurrentGames = 50;
+        Assert.Equal(32, vm.MaxConcurrentGames);
+        vm.SoloHoursPerGame = 0;
+        Assert.Equal(1, vm.SoloHoursPerGame);
+        vm.SoloHoursPerGame = 30;
+        Assert.Equal(24, vm.SoloHoursPerGame);
+
+        vm.MaxConcurrentGames = 8;
+        vm.SoloHoursPerGame = 5;
+        vm.SaveCommand.Execute(null);
+
+        var s = store.Load();
+        Assert.Equal(8, s.MaxConcurrentGames);
+        Assert.Equal(5, s.SoloHoursPerGame);
+        Assert.Equal(FarmStrategy.Solo, s.Strategy);
+    }
 }

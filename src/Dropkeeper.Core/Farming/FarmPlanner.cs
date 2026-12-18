@@ -18,7 +18,7 @@ public static class FarmPlanner
             return new FarmPlan(FarmMode.Solo, [runNow]);
 
         var opts = input.Options;
-        var ready = eligible.Where(g => g.HoursPlayed >= opts.HoursUntilCardDrops).ToList();
+        var ready = eligible.Where(g => g.HoursPlayed >= opts.SoloThreshold).ToList();
         if (ready.Count > 0)
         {
             // OrderBy is stable, so ties keep badge-page order.

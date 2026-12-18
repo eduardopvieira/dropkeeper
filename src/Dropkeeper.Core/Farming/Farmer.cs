@@ -36,6 +36,7 @@ public sealed class Farmer(
     private sealed record PauseSignal(bool Paused) : FarmerSignal;
     private sealed record RunNowSignal(uint AppId) : FarmerSignal;
     private sealed record ReplanSignal : FarmerSignal;
+    private sealed record StrategySignal(FarmStrategy Strategy) : FarmerSignal;
     private sealed record RefreshSignal(TaskCompletionSource Done, bool ClearRunNow) : FarmerSignal;
 
     private readonly Channel<FarmerSignal> _signals =
@@ -99,6 +100,21 @@ public sealed class Farmer(
     public void Unblock(uint appId) => UpdateBlocked(b => b.Remove(appId));
 
     /// <summary>
+    /// The mode band: saves the mode, drops any "Rodar agora" and replans with the badges already read.
+    /// Throws when the settings file cannot be written.
+    /// </summary>
+    public void SetStrategy(FarmStrategy strategy)
+    {
+        lock (_settingsGate)
+        {
+            var s = settings.Load();
+            s.Strategy = strategy;
+            settings.Save(s);
+        }
+        Send(new StrategySignal(strategy));
+    }
+
+    /// <summary>
     /// The settings were saved: drops any "Rodar agora" (the new settings decide again), reads every badge
     /// and replans with the new options.
     /// </summary>
@@ -138,6 +154,7 @@ public sealed class Farmer(
 
     private async Task LoopAsync(CancellationToken ct)
     {
+        LoadSettings(); // the first snapshot already carries the saved mode
         try
         {
             while (true)
@@ -286,6 +303,13 @@ public sealed class Farmer(
                 break;
 
             case ReplanSignal:
+                await ReplanAsync(force: false, ct);
+                break;
+
+            case StrategySignal m:
+                _log.LogInformation("Mode: {Strategy}", m.Strategy);
+                if (_runNow is uint cleared) _log.LogInformation("Mode changed: run now cleared ({AppId})", cleared);
+                _runNow = null;
                 await ReplanAsync(force: false, ct);
                 break;
 
@@ -543,7 +567,9 @@ public sealed class Farmer(
 
     private FarmerSnapshot BuildSnapshot()
     {
-        var threshold = _options.HoursUntilCardDrops;
+        var threshold = _options.SoloThreshold;
+        // The bar shows hours toward the Auto threshold; in Solo and Multi it still tells how far a game is.
+        var barTarget = _options.HoursUntilCardDrops;
         var active = CanFarm ? _plan : null;
         var rows = (_games ?? []).Where(g => g.CardsRemaining > 0).Select(g =>
         {
@@ -552,7 +578,7 @@ public sealed class Farmer(
                 : active?.AppIds.Contains(g.AppId) != true ? GameRowState.Queued
                 : active.Mode == FarmMode.Solo ? GameRowState.Dropping
                 : GameRowState.Accumulating;
-            var progress = threshold <= 0 ? 1 : Math.Clamp(g.HoursPlayed / threshold, 0, 1);
+            var progress = barTarget <= 0 ? 1 : Math.Clamp(g.HoursPlayed / barTarget, 0, 1);
             return new GameRow(
                 g.AppId, g.Name, g.CardsRemaining, g.HoursPlayed, state, progress, IsRunNow: _runNow == g.AppId);
         }).ToList();
@@ -561,7 +587,7 @@ public sealed class Farmer(
         var solo = farmable.Count(r => r.HoursPlayed >= threshold);
         return new FarmerSnapshot(
             ComputeStatus(), rows, farmable.Sum(r => r.CardsRemaining), farmable.Count,
-            solo, farmable.Count - solo, _error);
+            solo, farmable.Count - solo, _error, _options);
     }
 
     private FarmerStatus ComputeStatus()
