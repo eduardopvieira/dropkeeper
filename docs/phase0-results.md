@@ -32,15 +32,15 @@ Notas:
 
 ### 1. Login por QR funciona e o `badges` roda numa segunda execucao sem QR (retomada do token)
 
-- Resultado (OK / FALHOU): OK no login por QR (17/12/2026, WSL). Retomada sem QR ainda a verificar no Windows (WSL sem Secret Service).
+- Resultado (OK / FALHOU): OK (17/12/2026, WSL com gnome-keyring + secret-tool): login por QR, token salvo, e o `badges` seguinte retomou sem QR.
 - Observacoes: a SteamKit2 3.5.0 quebrava ao desconectar por WebSocket (SteamRE/SteamKit#1656). Usar so TCP
   nao resolve: nesta rede a porta 27017 nao responde na maioria dos servidores (WSL e Windows). Atualizado
   para SteamKit2 4.0.0-Beta.3, que corrige o bug; login e saida limpos.
 
 ### 2. `badges` lista os mesmos jogos e quantidades de cartas do navegador
 
-- Resultado (OK / FALHOU):
-- Diferencas encontradas:
+- Resultado (OK / FALHOU): OK (17/12/2026). 65 linhas lidas (1 pagina), 36 jogos com cartas, 156 cartas; conferido por amostragem no navegador.
+- Diferencas encontradas: nenhuma. As linhas de evento (Winter Sale, Summer Collection, Steam Awards) aparecem com 0 cartas e sao ignoradas pelo planejador.
 
 ### 3. `idle multi 60`: o perfil mostra "Em jogo" e as horas dos jogos acumulando crescem cerca de 1 h
 
