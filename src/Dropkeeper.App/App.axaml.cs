@@ -49,6 +49,7 @@ public partial class App : Application
     private bool _resuming;
     private bool _exiting;
     private FarmerStatus? _lastStatus;
+    private readonly CardDropTracker _cardDrops = new();
     private MainWindow? _main;
     private LoginWindow? _login;
     private BlocklistWindow? _blocklist;
@@ -143,6 +144,7 @@ public partial class App : Application
     {
         if (_exiting) return;
         _tray?.Update(snapshot);
+        NotifyCardDrops(snapshot);
 
         var previous = _lastStatus;
         _lastStatus = snapshot.Status;
@@ -165,6 +167,20 @@ public partial class App : Application
             // The web session came back by itself (e.g. after a reconnect) before the user pressed "Entrar de novo".
             OnLoggedIn();
         }
+    }
+
+    /// <summary>Notifies about the cards that dropped since the previous snapshot (when the settings allow it).</summary>
+    private void NotifyCardDrops(FarmerSnapshot snapshot)
+    {
+        var drops = _cardDrops.Observe(snapshot);
+        if (drops.Count > 0 && CardNotificationsAllowed())
+            _notifier?.Show(Strings.AppName, CardDropDetector.Message(drops));
+    }
+
+    private bool CardNotificationsAllowed()
+    {
+        try { return _settings?.Load().NotifyCardDrops ?? true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }
     }
 
     private void OnLoggedIn()

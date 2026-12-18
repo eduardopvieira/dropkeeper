@@ -33,6 +33,7 @@ public class SettingsStoreTests : IDisposable
 
         Assert.Equal(3, loaded.HoursUntilCardDrops);
         Assert.Equal(8, loaded.IdleRecheckHours);
+        Assert.True(loaded.NotifyCardDrops);
     }
 
     [Fact]

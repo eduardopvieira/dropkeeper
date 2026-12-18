@@ -46,14 +46,66 @@ public sealed class MainViewModelTests : IDisposable
 
         vm.RefreshCommand.Execute(null);
 
-        await Until(() => badges.AllReads == 2 && !vm.IsRefreshing, ct);
+        // The cooldown starts a moment after the read ends, so wait for it instead of assuming it is already on.
+        await Until(() => badges.AllReads == 2 && !vm.IsRefreshing && vm.IsCoolingDown && vm.CooldownText == "30", ct);
         Assert.False(vm.RefreshCommand.CanExecute(null)); // cooling down
+        Assert.Contains("30", vm.RefreshTip);
 
-        time.Advance(MainViewModel.RefreshCooldown);
-
-        await Until(() => vm.RefreshCommand.CanExecute(null), ct);
+        // The cooldown counts down one second at a time.
+        while (!vm.RefreshCommand.CanExecute(null))
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(5, ct);
+        }
+        Assert.False(vm.IsCoolingDown);
+        Assert.Equal("", vm.CooldownText);
         await cts.CancelAsync();
         await run.WaitAsync(TimeSpan.FromSeconds(10), ct);
+    }
+
+    [Fact]
+    public async Task Refresh_Notice_CountsCardsSinceTheLastRefresh_ThenHidesItself()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var time = new FakeTimeProvider();
+        var badges = new FakeBadgeSource(new GameState(10, "A", 5, 5), new GameState(20, "B", 2, 5));
+        var farmer = new Farmer(_session, badges, new SettingsStore(SettingsPath), time);
+        using var cts = new CancellationTokenSource();
+        var run = farmer.RunAsync(cts.Token);
+        await Until(() => badges.AllReads == 1, ct);
+        var vm = new MainViewModel(farmer, _session, _cache, time);
+        Assert.Null(vm.NoticeText);
+
+        vm.RefreshCommand.Execute(null); // nothing dropped yet
+        await Until(() => vm.NoticeText is not null, ct);
+        Assert.Equal("Collection updated: no new cards since the last update", vm.NoticeText);
+        Assert.True(vm.IsNoticeVisible);
+
+        time.Advance(MainViewModel.NoticeDuration);
+        await Until(() => vm.NoticeText is null, ct);
+        await DrainCooldown(vm, time, ct);
+
+        badges.Set(new GameState(10, "A", 3, 5)); // two cards drop
+        badges.Set(new GameState(20, "B", 1, 5)); // and one more
+        vm.RefreshCommand.Execute(null);
+        await Until(() => vm.NoticeText is not null, ct);
+        Assert.Equal("Collection updated: 3 cards received since the last update", vm.NoticeText);
+        await DrainCooldown(vm, time, ct);
+
+        vm.RefreshCommand.Execute(null); // the counter started over
+        await Until(() => vm.NoticeText is not null && vm.NoticeText.Contains("no new"), ct);
+        await cts.CancelAsync();
+        await run.WaitAsync(TimeSpan.FromSeconds(10), ct);
+    }
+
+    private static async Task DrainCooldown(MainViewModel vm, FakeTimeProvider time, CancellationToken ct)
+    {
+        await Until(() => vm.IsCoolingDown, ct);
+        while (!vm.RefreshCommand.CanExecute(null))
+        {
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(5, ct);
+        }
     }
 
     private static async Task Until(Func<bool> condition, CancellationToken ct)

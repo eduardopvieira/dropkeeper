@@ -64,6 +64,25 @@
         </Animation>
       </Style.Animations>
     </Style>
+    <!-- Busy: the icon is tinted so it does not look like a plain disabled button. -->
+    <Style Selector="PathIcon.spinning">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <!-- The notice: hidden above its place; "shown" slides it down and fades it in. -->
+    <Style Selector="Border.notice">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="RenderTransform" Value="translateY(-24px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.notice.shown">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
     <Style Selector="Button.tool:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Surface}" />
     </Style>

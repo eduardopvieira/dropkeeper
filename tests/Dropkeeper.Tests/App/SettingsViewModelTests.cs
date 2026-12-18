@@ -33,6 +33,7 @@ public sealed class SettingsViewModelTests : IDisposable
         vm.IdleRecheckHours = 100;
         Assert.Equal(48, vm.IdleRecheckHours);
         vm.IdleRecheckHours = 12;
+        Assert.True(vm.NotifyCardDrops);
 
         var saved = 0;
         vm.Saved += () => saved++;
@@ -43,6 +44,7 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal(12, s.IdleRecheckHours);
         Assert.Equal([7u], s.Blocked); // the rest of the settings is kept
         Assert.Equal("B", s.Theme);
+        Assert.True(s.NotifyCardDrops);
         Assert.Equal(1, saved);
         Assert.Null(vm.ErrorText);
     }

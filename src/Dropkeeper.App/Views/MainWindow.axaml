@@ -12,6 +12,7 @@
         Width="640" Height="640" MinWidth="480" MinHeight="360"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}">
+  <Grid>
   <DockPanel>
     <!-- Header: app name and the account menu. -->
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="12,8,8,4">
@@ -50,12 +51,19 @@
       </Border>
       <Button Grid.Column="4" Classes="tool" Width="48" VerticalAlignment="Stretch"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-              ToolTip.Tip="{x:Static res:Strings.RefreshTip}"
+              ToolTip.Tip="{Binding RefreshTip}"
               ToolTip.ShowOnDisabled="True"
               AutomationProperties.Name="{x:Static res:Strings.RefreshTip}"
               Command="{Binding RefreshCommand}">
-        <PathIcon Data="{StaticResource IconRefresh}" Width="18" Height="18"
-                  RenderTransform="rotate(0deg)" Classes.spinning="{Binding IsRefreshing}" />
+        <Panel>
+          <PathIcon Data="{StaticResource IconRefresh}" Width="18" Height="18"
+                    RenderTransform="rotate(0deg)" Classes.spinning="{Binding IsRefreshing}"
+                    IsVisible="{Binding !IsCoolingDown}" />
+          <!-- Cooldown: the seconds left, in the accent color so the disabled button does not look dead. -->
+          <TextBlock Text="{Binding CooldownText}" FontWeight="SemiBold" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" Foreground="{DynamicResource Accent}"
+                     IsVisible="{Binding IsCoolingDown}" />
+        </Panel>
       </Button>
       <Button Grid.Column="6" Classes="tool" Width="48" VerticalAlignment="Stretch"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
@@ -124,4 +132,14 @@
       <views:GameList />
     </Border>
   </DockPanel>
+
+    <!-- "Collection updated" notice: slides in from the top after "Atualizar", then fades away by itself. -->
+    <Border Classes="notice" Classes.shown="{Binding IsNoticeVisible}" VerticalAlignment="Top"
+            HorizontalAlignment="Center" Margin="12,10" Padding="16,10" CornerRadius="8"
+            Background="{DynamicResource Action}" IsHitTestVisible="False"
+            AutomationProperties.LiveSetting="Polite">
+      <TextBlock Text="{Binding NoticeText}" Foreground="{DynamicResource OnAction}" TextWrapping="Wrap"
+                 MaxWidth="520" />
+    </Border>
+  </Grid>
 </Window>
