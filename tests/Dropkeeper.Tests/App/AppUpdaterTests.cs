@@ -20,9 +20,11 @@ public sealed class AppUpdaterTests : IDisposable
     [Fact]
     public void Linux_OnlyTheScriptsPathIsTheScriptInstall()
     {
-        Assert.Equal(InstallKind.LinuxScript, AppUpdater.DetectKind(false, "/home/u/.local/share/dropkeeper/dropkeeper", "/x", "/home/u/.local/share"));
-        Assert.Equal(InstallKind.Manual, AppUpdater.DetectKind(false, "/home/u/Downloads/Dropkeeper-0.1.0-linux-x64", "/x", "/home/u/.local/share"));
-        Assert.Equal(InstallKind.Manual, AppUpdater.DetectKind(false, null, "/x", "/home/u/.local/share"));
+        var share = Path.Combine(_dir, "share");
+        var scripted = Path.Combine(share, "dropkeeper", "dropkeeper");
+        Assert.Equal(InstallKind.LinuxScript, AppUpdater.DetectKind(false, scripted, _dir, share));
+        Assert.Equal(InstallKind.Manual, AppUpdater.DetectKind(false, Path.Combine(_dir, "Dropkeeper-0.1.0-linux-x64"), _dir, share));
+        Assert.Equal(InstallKind.Manual, AppUpdater.DetectKind(false, null, _dir, share));
     }
 
     [Fact]
