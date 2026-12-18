@@ -17,7 +17,6 @@ public sealed class Farmer(
 {
     internal static readonly TimeSpan MinFarmingDelayAfterBlock = TimeSpan.FromSeconds(60);
     internal static readonly TimeSpan SessionReplacedAfter = TimeSpan.FromMinutes(2);
-    internal const string SessionReplacedMessage = "Sessão substituída por outro login";
 
     /// <summary>
     /// A logged-out web page is not proof that the login is gone (maintenance, anti-bot or layout pages
@@ -48,7 +47,7 @@ public sealed class Farmer(
     // Loop state: touched only by the loop.
     private SessionStatus _sessionStatus = SessionStatus.Disconnected;
     private bool _needsLogin, _userPaused, _playingBlocked;
-    private string? _error;
+    private FarmerError? _error;
     private List<GameState>? _games;
     private FarmPlan? _plan;
     private IReadOnlyList<uint> _declared = [];
@@ -225,7 +224,7 @@ public sealed class Farmer(
         if (_replacedAt <= now)
         {
             _replacedAt = null;
-            _error = SessionReplacedMessage;
+            _error = FarmerError.SessionReplaced;
             Publish();
         }
         if (_resumeAt <= now)

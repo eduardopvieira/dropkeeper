@@ -39,6 +39,12 @@
                          FormatString="0" HorizontalAlignment="Left" Width="140" />
         </StackPanel>
         <StackPanel Spacing="6">
+          <TextBlock Text="{x:Static res:Strings.SettingsLanguage}" FontWeight="SemiBold" />
+          <ComboBox ItemsSource="{Binding LanguageNames}" SelectedIndex="{Binding LanguageIndex}" Width="200" />
+          <TextBlock Text="{x:Static res:Strings.SettingsLanguageHint}" FontSize="12" Opacity="0.6"
+                     TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="6">
           <TextBlock Text="{x:Static res:Strings.SettingsTheme}" FontWeight="SemiBold" />
           <!-- Only theme B exists in v1; the others are future work. -->
           <ComboBox SelectedIndex="0" IsEnabled="False" Width="200">

@@ -1,288 +1,292 @@
 # Dropkeeper: design
 
-Data: 2026-12-17
+Date: 2026-12-17
 
-## Intenção e o porquê
+## Intent and the why
 
-O dono do projeto usava o **Idle Master Extended**
-(github.com/jonas-med-ett-s/idle_master_extended). Esse programa simula jogos abertos na
-Steam para receber as cartas colecionáveis dos jogos que ele já comprou. Ele quer uma versão
-própria porque:
+The project owner used **Idle Master Extended**
+(github.com/jonas-med-ett-s/idle_master_extended). That program simulates open games on
+Steam to receive the trading cards for games they already bought. They want their own version
+because:
 
-1. o login do original é por **cookies copiados do navegador** (`sessionid`,
-   `steamLoginSecure`...), salvos **em texto puro** no `user.config`. Quem tem esse cookie tem
-   a sessão web inteira da conta, incluindo inventário e trocas;
-2. o repositório foi arquivado e o projeto, descontinuado;
-3. ele não confia em software de terceiros e quer um código que ele mesmo controla;
-4. o original abre **um processo `steam-idle.exe` por jogo** (até 30) e consome muito
-   processamento.
+1. the original's login uses **cookies copied from the browser** (`sessionid`,
+   `steamLoginSecure`...), saved **in plain text** in `user.config`. Whoever has that cookie
+   has the account's entire web session, including inventory and trades;
+2. the repository was archived and the project discontinued;
+3. they do not trust third-party software and want code they control themselves;
+4. the original opens **one `steam-idle.exe` process per game** (up to 30) and uses a lot of
+   CPU.
 
-Ter sucesso significa: ele abre o programa, aprova o login no celular uma vez, e o programa
-farma todas as cartas sozinho e em silêncio, pela bandeja, enquanto ele usa o PC
-normalmente. Nada sensível fica salvo sem criptografia, e o consumo de CPU é desprezível.
+Success means: they open the program, approve the login on their phone once, and the program
+farms all the cards on its own and quietly, from the tray, while they use the PC normally.
+Nothing sensitive is saved unencrypted, and CPU use is negligible.
 
-## Como o original funciona (referência)
+## How the original works (reference)
 
-- **Idle:** `steam-idle.exe <appid>` define `SteamAppId` e chama `SteamAPI.Init()` (Steamworks),
-  apoiado no cliente Steam aberto. É um processo por jogo, cada um com uma janela WinForms.
-- **O que falta farmar:** ele lê, com os cookies, `steamcommunity.com/profiles/<id>/badges`
-  (todas as páginas) e `/gamecards/<appid>`, e faz o parse com HtmlAgilityPack. As páginas
-  mostram "X card drops remaining" e as horas jogadas, informação que só aparece para o
-  dono logado.
-- **Verificação:** a cada 15 min, ou 5 min quando falta 1 carta.
-- Licença **GPL-2.0**. Ver Restrições.
+- **Idle:** `steam-idle.exe <appid>` sets `SteamAppId` and calls `SteamAPI.Init()`
+  (Steamworks), relying on the open Steam client. It is one process per game, each with a
+  WinForms window.
+- **What is left to farm:** using the cookies, it reads `steamcommunity.com/profiles/<id>/badges`
+  (all pages) and `/gamecards/<appid>`, and parses them with HtmlAgilityPack. The pages
+  show "X card drops remaining" and the hours played, information that only appears to the
+  logged-in owner.
+- **Check interval:** every 15 min, or 5 min when 1 card is left.
+- License **GPL-2.0**. See Constraints.
 
-## Objetivos
+## Goals
 
-- Login **por QR code** aprovado no app Steam Mobile. O programa nunca vê a senha.
-- Token de sessão guardado **só criptografado**, num cofre do sistema operacional.
-- Idle **sem processos de jogo**: uma conexão SteamKit2 informa à Steam os jogos "em execução".
-- Funciona **sem o cliente Steam aberto**.
-- Estratégia de farm automática e mista (ver Algoritmo).
-- Pausa e retomada automáticas quando o usuário abre um jogo de verdade.
-- Janela gráfica moderna (direção visual "B", ver UI) e ícone na bandeja.
-- Builds para **Windows e Linux**. O usuário baixa o da sua plataforma.
-- **Pronto para ser distribuído:** primeiro só para o dono, depois para amigos e talvez
-  público. O repositório no GitHub começa **privado**.
+- Login **by QR code** approved in the Steam Mobile app. The program never sees the password.
+- Session token stored **only encrypted**, in an operating system vault.
+- Idle **without game processes**: one SteamKit2 connection tells Steam which games are
+  "running".
+- Works **without the Steam client open**.
+- Automatic, mixed farming strategy (see Algorithm).
+- Automatic pause and resume when the user opens a real game.
+- Modern graphical window (visual direction "B", see UI) and a tray icon.
+- Builds for **Windows and Linux**. The user downloads the one for their platform.
+- **Ready to be distributed:** first only to the owner, then to friends and maybe the
+  public. The GitHub repository starts **private**.
 
-## Não-objetivos (v1)
+## Non-goals (v1)
 
-- Iniciar junto com o sistema. **O usuário quer abrir o programa manualmente.**
-- Desligar o PC ao terminar (o usuário está usando o PC).
-- Whitelist manual. No lugar dela, botão "rodar este agora".
-- Várias contas.
-- Troca, mercado ou venda de cartas, e criação de badges.
+- Starting with the system. **The user wants to open the program manually.**
+- Shutting down the PC when done (the user is using the PC).
+- Manual whitelist. In its place, a "run this one now" button.
+- Multiple accounts.
+- Trading, market or selling cards, and crafting badges.
 - macOS.
-- Assinatura de código do executável (custa dinheiro). Fica para quando o projeto for público.
-- Temas alternativos (A e C). **Ficam para depois**, mas o código já nasce preparado (ver UI).
+- Executable code signing (it costs money). Left for when the project is public.
+- Alternative themes (A and C). **Left for later**, but the code is built ready for them
+  from the start (see UI).
 
-## Anti-objetivos (o que tornaria o projeto um fracasso mesmo funcionando)
+## Anti-goals (what would make the project a failure even if it works)
 
-- Pedir ou guardar a senha da Steam, ou pedir para o usuário copiar cookies.
-- Qualquer token ou cookie gravado em texto puro, em disco ou em log.
-- Enviar dados para qualquer lugar que não seja a própria Steam: sem telemetria, sem
-  servidor próprio, sem checagem de atualização em domínio de terceiros.
-- Voltar a consumir CPU de forma perceptível.
-- Fechar sozinho. Ele só fecha pelo "Sair" da bandeja.
+- Asking for or storing the Steam password, or asking the user to copy cookies.
+- Any token or cookie written in plain text, on disk or in a log.
+- Sending data anywhere other than Steam itself: no telemetry, no own server, no update
+  check on a third-party domain.
+- Going back to noticeable CPU use.
+- Closing on its own. It only closes through the tray's "Exit".
 
-## Restrições
+## Constraints
 
-- **Linguagem/plataforma:** C# / .NET 10 (LTS).
-- **UI:** Avalonia (MVVM). Escolhida por rodar no Windows e no Linux com o mesmo código.
-- **Steam:** SteamKit2 para conexão, login por QR (`SteamAuthentication` /
-  `BeginAuthSessionViaQRAsync`), "jogando" (`ClientGamesPlayed`) e callbacks.
-- **HTML:** HtmlAgilityPack para os badges, como no original.
-- **Licença:** o original é GPL-2.0. Este projeto é **escrito do zero**, usando o original só
-  como referência de comportamento (URLs, seletores, temporização). Nenhum código é copiado.
-  *Decisão minha:* licença MIT. SteamKit2 (LGPL-2.1, usada como biblioteca) e Avalonia (MIT)
-  são compatíveis com isso.
-- A Steam permite no máximo **32** jogos "em execução" por sessão.
+- **Language/platform:** C# / .NET 10 (LTS).
+- **UI:** Avalonia (MVVM). Chosen because it runs on Windows and Linux with the same code.
+- **Steam:** SteamKit2 for the connection, QR login (`SteamAuthentication` /
+  `BeginAuthSessionViaQRAsync`), "playing" (`ClientGamesPlayed`) and callbacks.
+- **HTML:** HtmlAgilityPack for the badges, as in the original.
+- **License:** the original is GPL-2.0. This project is **written from scratch**, using the
+  original only as a behavior reference (URLs, selectors, timing). No code is copied.
+  *My decision:* MIT license. SteamKit2 (LGPL-2.1, used as a library) and Avalonia (MIT)
+  are compatible with that.
+- Steam allows at most **32** "running" games per session.
 
-## Abordagens consideradas
+## Approaches considered
 
-| | Abordagem | Prós | Contras |
+| | Approach | Pros | Cons |
 |---|---|---|---|
-| **A (escolhida)** | Um executável Avalonia com **uma sessão SteamKit2** que faz login por QR, "jogando" e leitura de badges | Leve, sem cliente Steam aberto, um arquivo por sistema | Depende do SteamKit2 acompanhar mudanças de protocolo da Valve |
-| B | SteamKit2 só para login e badges; idle via processos Steamworks como o original | Para a Steam é igual a um jogo local de verdade | Exige cliente aberto e traz de volta o consumo de CPU |
-| C | Serviço em segundo plano + janela separada | O farm sobrevive à janela | Dobro de complexidade, sem ganho real: o usuário abre e fecha o programa manualmente |
+| **A (chosen)** | One Avalonia executable with **one SteamKit2 session** that does QR login, "playing" and badge reading | Light, no open Steam client, one file per system | Depends on SteamKit2 keeping up with Valve's protocol changes |
+| B | SteamKit2 only for login and badges; idle through Steamworks processes like the original | To Steam it looks the same as a real local game | Requires the open client and brings back the CPU use |
+| C | Background service + separate window | The farm survives the window | Double the complexity, no real gain: the user opens and closes the program manually |
 
-Também descartado: UI em Electron/Tauri (pesado ou mistura de linguagens).
-**O usuário escolheu A.**
+Also discarded: UI in Electron/Tauri (heavy or mixed languages).
+**The user chose A.**
 
-## Comportamento (decidido com o usuário)
+## Behavior (decided with the user)
 
-- O usuário abre o programa manualmente. Ele **não** inicia com o sistema.
-- Fica com ícone na **bandeja** enquanto ele usa o PC.
-- O **X da janela esconde** o programa na bandeja. Só o **"Sair" do menu da bandeja** encerra.
-- Menu da bandeja: **Abrir · Pausar/Continuar · Sair**.
-- O ícone da bandeja muda de estado: farmando / pausado / jogando outro jogo / concluído /
-  precisa de login.
-- Primeiro uso: a janela mostra um QR code para aprovar no Steam Mobile.
-- Botão **Sair da conta**: apaga o token salvo.
-- **Lista de bloqueio:** jogos que nunca são farmados (botão ⊘ na linha do jogo e uma tela
-  para desbloquear).
-- Botão **▶ rodar este agora** em cada jogo.
-- Ao terminar tudo: notificação do sistema, o programa continua na bandeja e **verifica de
-  novo a cada algumas horas** (para jogos comprados depois).
-- Se o usuário abrir um jogo de verdade: pausa automática e retomada quando ele fechar.
+- The user opens the program manually. It does **not** start with the system.
+- It stays as an icon in the **tray** while they use the PC.
+- The window's **X hides** the program to the tray. Only the **tray menu's "Exit"** quits.
+- Tray menu: **Open · Pause/Resume · Exit**.
+- The tray icon changes with state: farming / paused / playing another game / done /
+  login needed.
+- First use: the window shows a QR code to approve in Steam Mobile.
+- **Log out** button: deletes the saved token.
+- **Blocklist:** games that are never farmed (⊘ button on the game row and a screen to
+  unblock).
+- **▶ run this one now** button on each game.
+- When everything is finished: system notification, the program stays in the tray and
+  **checks again every few hours** (for games bought later).
+- If the user opens a real game: automatic pause and resume when they close it.
 
-## Arquitetura
+## Architecture
 
-Um processo e um projeto de aplicação, com o núcleo separado da UI para poder ser testado:
+One process and one application project, with the core separated from the UI so it can be
+tested:
 
 ```
-Dropkeeper.App   (Avalonia: janelas, bandeja, ViewModels, temas)
+Dropkeeper.App   (Avalonia: windows, tray, ViewModels, themes)
         │
-Dropkeeper.Core  (sem dependência de UI)
-   ├─ SteamSession      conexão SteamKit2, login QR, reconexão, callbacks
-   ├─ TokenStore        grava/lê o refresh token num cofre do SO
-   ├─ BadgeReader       busca e faz parse de /badges e /gamecards
-   ├─ FarmPlanner       algoritmo puro: estado dos jogos → o que rodar agora
-   ├─ Farmer            laço principal: aplica o plano, reage a eventos, temporiza
-   └─ Settings          JSON simples (lista de bloqueio, limiar de horas, tema...)
+Dropkeeper.Core  (no UI dependency)
+   ├─ SteamSession      SteamKit2 connection, QR login, reconnection, callbacks
+   ├─ TokenStore        writes/reads the refresh token in an OS vault
+   ├─ BadgeReader       fetches and parses /badges and /gamecards
+   ├─ FarmPlanner       pure algorithm: game state → what to run now
+   ├─ Farmer            main loop: applies the plan, reacts to events, handles timing
+   └─ Settings          simple JSON (blocklist, hours threshold, theme...)
 Dropkeeper.Tests
 ```
 
-### Login e tokens
+### Login and tokens
 
-1. `SteamSession` conecta e inicia uma sessão de autenticação **via QR**. A UI mostra o
-   QR e gera um novo quando a Steam rotaciona o código ou ele expira.
-2. Aprovado no celular, a sessão recebe `RefreshToken` + `AccessToken` e faz logon com
-   o refresh token.
-3. `TokenStore` grava **apenas o refresh token** (e o nome da conta/SteamID):
-   - **Windows:** DPAPI (`ProtectedData`, escopo `CurrentUser`) num arquivo em
+1. `SteamSession` connects and starts an authentication session **via QR**. The UI shows
+   the QR and generates a new one when Steam rotates the code or it expires.
+2. Once approved on the phone, the session receives `RefreshToken` + `AccessToken` and
+   logs on with the refresh token.
+3. `TokenStore` writes **only the refresh token** (and the account name/SteamID):
+   - **Windows:** DPAPI (`ProtectedData`, `CurrentUser` scope) in a file under
      `%APPDATA%\Dropkeeper\`.
-   - **Linux:** Secret Service (libsecret: chaveiro do GNOME ou KWallet).
-   - **Decisão minha:** se no Linux não houver Secret Service disponível, o programa
-     **não grava nada** e pede o QR a cada abertura, avisando o motivo na tela. Nunca
-     há fallback para arquivo em texto puro.
-4. Próximas aberturas: logon direto com o refresh token. Se ele for rejeitado ou tiver
-   expirado, volta para a tela do QR.
-5. **Sair da conta:** revoga o token na Steam, se a API permitir (ver "Para o builder"),
-   apaga do cofre e volta para a tela do QR.
-6. **Logs nunca contêm tokens nem cookies.** O log fica em arquivo local com rotação.
+   - **Linux:** Secret Service (libsecret: GNOME Keyring or KWallet).
+   - **My decision:** if no Secret Service is available on Linux, the program
+     **saves nothing** and asks for the QR on every launch, stating the reason on screen.
+     There is never a fallback to a plain-text file.
+4. Next launches: direct logon with the refresh token. If it is rejected or has
+   expired, it goes back to the QR screen.
+5. **Log out:** revokes the token on Steam, if the API allows it (see "For the builder"),
+   deletes it from the vault and goes back to the QR screen.
+6. **Logs never contain tokens or cookies.** The log is a local file with rotation.
 
-### Leitura dos badges (o que falta farmar)
+### Reading the badges (what is left to farm)
 
-- Os cookies web são montados **em memória** a partir do access token
-  (`steamLoginSecure = <steamid>||<access_token>`, mais um `sessionid` aleatório). Nunca vão
-  para o disco. O access token é renovado pelo refresh token quando expira.
-- Percorre todas as páginas de `/profiles/<steamid>/badges` e extrai, por jogo: appid, nome,
-  cartas restantes e horas jogadas. Usa `/gamecards/<appid>` para atualizar um jogo só.
-- O parser é isolado e testado com HTML salvo (fixtures).
+- Web cookies are built **in memory** from the access token
+  (`steamLoginSecure = <steamid>||<access_token>`, plus a random `sessionid`). They never
+  go to disk. The access token is renewed with the refresh token when it expires.
+- It walks all the pages of `/profiles/<steamid>/badges` and extracts, per game: appid, name,
+  remaining cards and hours played. It uses `/gamecards/<appid>` to refresh a single game.
+- The parser is isolated and tested with saved HTML (fixtures).
 
-### Algoritmo de farm (`FarmPlanner`, função pura)
+### Farming algorithm (`FarmPlanner`, pure function)
 
-Entrada: jogos com cartas restantes > 0, fora da lista de bloqueio, com as horas de cada um;
-override "rodar agora"; estado de pausa. Saída: o conjunto de appids a declarar como
-"jogando" (0 a 32).
+Input: games with remaining cards > 0, not on the blocklist, with each one's hours;
+"run now" override; pause state. Output: the set of appids to declare as
+"playing" (0 to 32).
 
-Regra padrão (modo misto, inspirado na lógica observada pela comunidade e usada pelo
+Default rule (mixed mode, inspired by the logic observed by the community and used by
 ArchiSteamFarm):
 
-**O dono pediu os mesmos padrões do ArchiSteamFarm** (algoritmo "Complex", conforme a
-página Performance da wiki do ASF). Segundo o ASF, a taxa de drop com mais de um jogo ao
-mesmo tempo é "próxima de zero", então vários jogos juntos servem só para acumular horas.
+**The owner asked for the same defaults as ArchiSteamFarm** ("Complex" algorithm, per the
+ASF wiki's Performance page). According to ASF, the drop rate with more than one game at
+the same time is "close to zero", so several games together serve only to accumulate hours.
 
-1. **Prontos** = jogos com horas ≥ limiar (`HoursUntilCardDrops`, padrão **3h** como no ASF,
-   configurável; **0** desliga o modo múltiplo e farma tudo solo).
-   **Acumulando** = o resto.
-2. Se existe um jogo pronto: roda **só ele** (solo), até as cartas acabarem ou até
-   **10h seguidas** nele nesta sessão (`MaxFarmingTime` do ASF). Depois passa para o
-   próximo, e o jogo volta para o fim da fila.
-   Ordem: a mesma da página de badges (o ASF não impõe ordem por padrão).
-3. Se não existe nenhum pronto: roda **até 32 jogos "acumulando" juntos** até que algum
-   chegue ao limiar e vire pronto.
-4. "▶ rodar este agora" passa o jogo para a frente da fila e o roda solo, mesmo que ainda
-   esteja acumulando.
+1. **Ready** = games with hours ≥ threshold (`HoursUntilCardDrops`, default **3h** as in ASF,
+   configurable; **0** turns off multiple mode and farms everything solo).
+   **Idling** = the rest.
+2. If a ready game exists: run **only it** (solo), until the cards run out or until
+   **10h straight** on it in this session (ASF's `MaxFarmingTime`). Then move on to the
+   next one, and the game goes back to the end of the queue.
+   Order: the same as the badges page (ASF does not impose an order by default).
+3. If there is no ready game: run **up to 32 "idling" games together** until one
+   reaches the threshold and becomes ready.
+4. "▶ run this one now" moves the game to the front of the queue and runs it solo, even if
+   it is still idling.
 
-A Fase 0 confirma esse comportamento com a conta real. O planner é uma função isolada e
-fácil de trocar.
+Phase 0 confirms this behavior with the real account. The planner is an isolated function
+and easy to swap.
 
-### Detecção de drops e temporização (`Farmer`)
+### Drop detection and timing (`Farmer`)
 
-- **Reação imediata:** ao chegar uma notificação de item novo no inventário pela sessão
-  SteamKit2, o programa relê `/gamecards/<appid>` do jogo atual e replaneja.
-- **Rede de segurança:** relê o jogo atual a cada **15 min** mesmo sem notificação
-  (`FarmingDelay` do ASF). No modo múltiplo, relê as horas no mesmo intervalo.
-- **Tudo concluído:** notificação, estado "concluído", nova leitura completa a cada **8h**
-  (`IdleFarmingPeriod` do ASF), configurável.
-- **Usuário jogando de verdade:** quando a Steam informa que a conta está jogando em outra
-  sessão (callback de estado de sessão de jogo / `LoggedInElsewhere`), o programa para de
-  declarar jogos, mostra "pausado: você está jogando" e retoma sozinho quando a outra
-  sessão para, esperando pelo menos **60 s** antes de voltar (`MinFarmingDelayAfterBlock`
-  do ASF). Ele nunca derruba o jogo do usuário.
-- **Decidido pelo dono:** é aceitável que o cliente Steam mostre o aviso "esta conta está
-  jogando em outro computador" quando ele abre um jogo de verdade. Ele confirma, e a nossa
-  sessão é derrubada e pausa. **Não** vigiamos processos locais para evitar o aviso.
-- **Queda de conexão:** reconecta com espera crescente (5 s → no máximo 5 min).
+- **Immediate reaction:** when a notification of a new inventory item arrives through the
+  SteamKit2 session, the program rereads `/gamecards/<appid>` for the current game and replans.
+- **Safety net:** rereads the current game every **15 min** even without a notification
+  (ASF's `FarmingDelay`). In multiple mode, it rereads the hours at the same interval.
+- **Everything done:** notification, "done" state, a new full read every **8h**
+  (ASF's `IdleFarmingPeriod`), configurable.
+- **User playing a real game:** when Steam reports that the account is playing in another
+  session (game session state callback / `LoggedInElsewhere`), the program stops
+  declaring games, shows "paused: you are playing" and resumes on its own when the other
+  session stops, waiting at least **60 s** before coming back (ASF's `MinFarmingDelayAfterBlock`).
+  It never kicks the user's game.
+- **Decided by the owner:** it is acceptable for the Steam client to show the warning "this
+  account is playing on another computer" when they open a real game. They confirm, and our
+  session is dropped and pauses. We do **not** watch local processes to avoid the warning.
+- **Connection drop:** reconnects with growing wait (5 s → at most 5 min).
 
 ## UI
 
-**Direção visual escolhida: "B", limpo, estilo Windows 11.** Cinza-escuro neutro
-(`#202020` / `#2b2b2b`), cantos arredondados, verde `#6ccb5f` para ações/farmando, azul
-`#60cdff` para acumulando, etiquetas coloridas por estado. O mockup aprovado está em
+**Chosen visual direction: "B", clean, Windows 11 style.** Neutral dark gray
+(`#202020` / `#2b2b2b`), rounded corners, green `#6ccb5f` for actions/farming, blue
+`#60cdff` for idling, colored labels per state. The approved mockup is in
 `.superpowers/brainstorm/*/content/visual-style.html`.
 
-Janela principal:
+Main window:
 
 ```
-┌ Dropkeeper ────────────────────────── fulano ▾ ┐
-│ ┌ STATUS ─────┐ ┌ CARTAS ─────────────┐  [ Pausar ]     │
-│ │ ● Farmando  │ │ 87 em 31 jogos      │                 │
+┌ Dropkeeper ────────────────────────── someone ▾ ┐
+│ ┌ STATUS ─────┐ ┌ CARDS ──────────────┐  [ Pause ]      │
+│ │ ● Farming cards │ │ 87 in 31 games  │                 │
 │ └─────────────┘ └─────────────────────┘                 │
 │ ┌─────────────────────────────────────────────────────┐ │
-│ │ [capa] Hollow Something   (dropando)    3 ▣   ▶ ⊘    │ │
-│ │ [capa] Outro Jogo ▬▬▬──   (acumulando)  4 ▣   ▶ ⊘    │ │
-│ │ [capa] Space Farm 3       (na fila)     2 ▣   ▶ ⊘    │ │
+│ │ [cover] Hollow Something   (dropping)   3 ▣   ▶ ⊘    │ │
+│ │ [cover] Another Game ▬▬▬──   (idling)   4 ▣   ▶ ⊘    │ │
+│ │ [cover] Space Farm 3       (queued)     2 ▣   ▶ ⊘    │ │
 │ └─────────────────────────────────────────────────────┘ │
 └─────────────────────────────────────────────────────────┘
 ```
 
-- Os jogos acumulando mostram barra de progresso das horas até o limiar.
-- Capas vêm do CDN público da Steam (`header.jpg` do appid), com cache em disco.
-- Outras telas: **Login (QR)**, **Lista de bloqueio**, **Configurações** (limiar de horas,
-  intervalo de nova verificação, tema).
-- **Temas:** as cores ficam em recursos de tema do Avalonia desde o início. O tema "A" (cara
-  de Steam: `#1b2838`, `#66c0f4`) será só uma troca de paleta. O tema "C" (grade de capas)
-  muda o layout da lista, então a lista deve ser um componente com template trocável.
-  **Na v1 só existe o tema B.**
-- Idioma da interface: **português** (*decisão minha*), com os textos num arquivo de
-  recursos para permitir traduções depois.
+- Idling games show a progress bar of hours toward the threshold.
+- Covers come from Steam's public CDN (the appid's `header.jpg`), cached on disk.
+- Other screens: **Login (QR)**, **Blocked games**, **Settings** (hours threshold,
+  recheck interval, theme).
+- **Themes:** colors live in Avalonia theme resources from the start. Theme "A" (Steam
+  look: `#1b2838`, `#66c0f4`) will be just a palette swap. Theme "C" (cover grid)
+  changes the list layout, so the list must be a component with a swappable template.
+  **In v1 only theme B exists.**
+- Interface language: **Portuguese** (*my decision*), with the texts in a resource file to
+  allow translations later.
 
-## Distribuição e repositório
+## Distribution and repository
 
-- Repositório git, no GitHub como **privado** (`dropkeeper`), pronto para virar público.
-- `dotnet publish` **self-contained, single-file** para `win-x64` e `linux-x64`.
-  Executável portátil, sem instalador (*decisão minha*).
-- **GitHub Actions:** build e testes em todo push/PR (Windows e Linux). Ao criar uma tag
-  `v*`, gera os dois executáveis e publica uma Release com checksums SHA-256.
-- README (o que é, como usar, segurança do login, aviso sobre a bandeja no GNOME e sobre os
-  termos da Steam), LICENSE (MIT) e créditos ao Idle Master original como inspiração.
-- Sem checagem de atualização dentro do programa. O usuário baixa as novas versões pela
-  página de Releases.
-- Dados do usuário: `%APPDATA%\Dropkeeper\` (Windows) e
+- Git repository, on GitHub as **private** (`dropkeeper`), ready to become public.
+- `dotnet publish` **self-contained, single-file** for `win-x64` and `linux-x64`.
+  Portable executable, no installer (*my decision*).
+- **GitHub Actions:** build and tests on every push/PR (Windows and Linux). When a `v*` tag
+  is created, it produces both executables and publishes a Release with SHA-256 checksums.
+- README (what it is, how to use it, login security, a note about the tray on GNOME and about
+  Steam's terms), LICENSE (MIT) and credit to the original Idle Master as inspiration.
+- No update check inside the program. The user downloads new versions from the Releases
+  page.
+- User data: `%APPDATA%\Dropkeeper\` (Windows) and
   `~/.config/dropkeeper/` (Linux).
 
-## Plano de validação (Fase 0, passa ou não passa)
+## Validation plan (Phase 0, pass or fail)
 
-Protótipo de console descartável que confirma, com a conta real do usuário:
-1. login por QR funciona e o refresh token reloga depois;
-2. cookies montados a partir do access token conseguem ler `/badges`;
-3. `ClientGamesPlayed` com vários appids aparece como "jogando" no perfil e acumula horas;
-4. drops acontecem no modo solo, e se acontecem ou não no modo múltiplo;
-5. o callback de "jogando em outra sessão" dispara quando o usuário abre um jogo no PC;
-6. a notificação de item novo chega quando cai uma carta.
+Throwaway console prototype that confirms, with the user's real account:
+1. QR login works and the refresh token logs back in later;
+2. cookies built from the access token can read `/badges`;
+3. `ClientGamesPlayed` with several appids shows up as "playing" on the profile and accumulates hours;
+4. drops happen in solo mode, and whether or not they happen in multiple mode;
+5. the "playing in another session" callback fires when the user opens a game on the PC;
+6. the new-item notification arrives when a card drops.
 
-Quem roda é o dono, porque precisa aprovar o QR no celular e deixar horas de idle. Enquanto
-isso, o builder adianta o que não depende da Fase 0 (`BadgeReader`, `FarmPlanner`,
-`TokenStore`).
+The owner runs it, because they need to approve the QR on their phone and leave hours of idle.
+Meanwhile, the builder gets ahead on what does not depend on Phase 0 (`BadgeReader`,
+`FarmPlanner`, `TokenStore`).
 
-**Se os itens 3 ou 4 falharem** (a sessão sem cliente não conta horas ou não recebe drops
-nem no modo solo), o trabalho para e volta para o dono decidir. O plano B é a abordagem B
-(processos Steamworks). Por isso o "jogar" fica atrás de uma interface (`IIdleDriver`), com
-a implementação SteamKit2 como a padrão.
+**If items 3 or 4 fail** (the session without the client does not count hours or does not
+receive drops even in solo mode), work stops and goes back to the owner to decide. Plan B is
+approach B (Steamworks processes). That is why "playing" sits behind an interface
+(`IIdleDriver`), with the SteamKit2 implementation as the default.
 
-## Testes
+## Tests
 
-- `FarmPlanner`: testes unitários cobrindo os casos de solo, múltiplo, override, lista de
-  bloqueio, limite de 32 e pausa.
-- `BadgeReader`: parse com fixtures HTML reais (anonimizadas), incluindo várias páginas e
-  "sem drops restantes".
-- `TokenStore`: teste de ida e volta por plataforma.
-- `SteamSession` e `Farmer`: o `Farmer` depende de uma interface da sessão, então é testado
-  com uma sessão falsa (eventos simulados: drop, jogando em outro lugar, queda).
+- `FarmPlanner`: unit tests covering the solo, multiple, override, blocklist, 32 limit and
+  pause cases.
+- `BadgeReader`: parsing with real (anonymized) HTML fixtures, including several pages and
+  "no drops remaining".
+- `TokenStore`: round-trip test per platform.
+- `SteamSession` and `Farmer`: `Farmer` depends on a session interface, so it is tested
+  with a fake session (simulated events: drop, playing elsewhere, disconnect).
 
-## Para o builder decidir
+## For the builder to decide
 
-- Estrutura exata de pastas, namespaces e injeção de dependência.
-- Biblioteca para gerar o QR (ex.: QRCoder) e para o Secret Service no Linux.
-- Como revogar o refresh token no logout, se o SteamKit2 expuser isso
-  (`IAuthenticationService`). Se não der, apaga localmente e mostra onde revogar em
-  "Dispositivos autorizados" na Steam.
-- Qual callback do SteamKit2 é o mais confiável para "item novo" e para "jogando em outra
-  sessão" (resultado da Fase 0).
-- Suporte a ícone de bandeja no Linux: Avalonia usa StatusNotifierItem. No GNOME isso exige
-  a extensão AppIndicator. Documentar no README e, sem bandeja disponível, minimizar em
-  vez de esconder.
-- Detalhes visuais finos (espaçamentos, ícones, animações), dentro da direção B.
+- Exact folder structure, namespaces and dependency injection.
+- Library to generate the QR (e.g. QRCoder) and for the Secret Service on Linux.
+- How to revoke the refresh token on logout, if SteamKit2 exposes it
+  (`IAuthenticationService`). If it cannot, delete locally and show where to revoke in
+  "Authorized devices" on Steam.
+- Which SteamKit2 callback is the most reliable for "new item" and for "playing in another
+  session" (Phase 0 result).
+- Tray icon support on Linux: Avalonia uses StatusNotifierItem. On GNOME this requires
+  the AppIndicator extension. Document it in the README and, with no tray available, minimize
+  instead of hiding.
+- Fine visual details (spacing, icons, animations), within direction B.

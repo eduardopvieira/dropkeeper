@@ -46,7 +46,7 @@ public sealed class TrayController : IDisposable
     {
         var (asset, tooltip) = TrayState.For(snapshot.Status);
         _tray.Icon = Icon(asset);
-        _tray.ToolTipText = snapshot is { Status: FarmerStatus.Error, ErrorMessage: { } error } ? $"{tooltip}: {error}" : tooltip;
+        _tray.ToolTipText = snapshot is { Status: FarmerStatus.Error, Error: { } error } ? $"{tooltip}: {Localization.Describe(error)}" : tooltip;
     }
 
     /// <summary>Call on the UI thread when the user paused or resumed, from here or from the main window.</summary>

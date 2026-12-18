@@ -19,7 +19,7 @@ public class TrayStateTests
         }
 
         Assert.Equal("tray-farming", TrayState.For(FarmerStatus.Farming).IconAsset);
-        Assert.Equal(("tray-farming", "Conectando…"), TrayState.For(FarmerStatus.Connecting));
+        Assert.Equal(("tray-farming", "Connecting…"), TrayState.For(FarmerStatus.Connecting));
         Assert.Equal("tray-paused", TrayState.For(FarmerStatus.PausedByUser).IconAsset);
         Assert.Equal("tray-playing", TrayState.For(FarmerStatus.PlayingElsewhere).IconAsset);
         Assert.Equal("tray-done", TrayState.For(FarmerStatus.Done).IconAsset);

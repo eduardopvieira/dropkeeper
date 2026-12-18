@@ -21,6 +21,9 @@ public sealed class Settings
     public HashSet<uint> Blocked { get; set; } = [];
     public string Theme { get; set; } = "B";
 
+    /// <summary>UI language: "en" (default) or "pt-BR". Read once at startup.</summary>
+    public string Language { get; set; } = "en";
+
     /// <summary>Always yields valid options: out-of-range values are clamped.</summary>
     public FarmOptions ToFarmOptions()
     {

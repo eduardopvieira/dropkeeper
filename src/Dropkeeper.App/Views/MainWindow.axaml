@@ -9,7 +9,7 @@
         x:DataType="vm:MainViewModel"
         Title="{x:Static res:Strings.AppName}"
         Icon="/Assets/app.ico"
-        Width="560" Height="640" MinWidth="440" MinHeight="360"
+        Width="640" Height="640" MinWidth="480" MinHeight="360"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}">
   <DockPanel>

@@ -8,175 +8,175 @@
     <value>Dropkeeper</value>
   </data>
   <data name="TrayOpen" xml:space="preserve">
-    <value>Abrir</value>
+    <value>Open</value>
   </data>
   <data name="TrayPause" xml:space="preserve">
-    <value>Pausar</value>
+    <value>Pause</value>
   </data>
   <data name="TrayResume" xml:space="preserve">
-    <value>Retomar</value>
+    <value>Resume</value>
   </data>
   <data name="TrayRefresh" xml:space="preserve">
-    <value>Atualizar cartas</value>
+    <value>Refresh cards</value>
   </data>
   <data name="TrayExit" xml:space="preserve">
-    <value>Sair</value>
+    <value>Exit</value>
   </data>
   <data name="StatusFarming" xml:space="preserve">
-    <value>Coletando cartas</value>
+    <value>Farming cards</value>
   </data>
   <data name="StatusConnecting" xml:space="preserve">
-    <value>Conectando…</value>
+    <value>Connecting…</value>
   </data>
   <data name="StatusPaused" xml:space="preserve">
-    <value>Pausado</value>
+    <value>Paused</value>
   </data>
   <data name="StatusPlayingElsewhere" xml:space="preserve">
-    <value>Jogo aberto em outro lugar</value>
+    <value>Game open elsewhere</value>
   </data>
   <data name="StatusDone" xml:space="preserve">
-    <value>Todas as cartas foram coletadas</value>
+    <value>All cards collected</value>
   </data>
   <data name="StatusNeedsLogin" xml:space="preserve">
-    <value>Faça login</value>
+    <value>Log in</value>
   </data>
   <data name="StatusError" xml:space="preserve">
-    <value>Erro</value>
+    <value>Error</value>
   </data>
   <data name="NotifyDone" xml:space="preserve">
-    <value>Todas as cartas foram coletadas</value>
+    <value>All cards collected</value>
   </data>
   <data name="NotifyLoginAgain" xml:space="preserve">
-    <value>Faça login de novo</value>
+    <value>Log in again</value>
   </data>
   <data name="LoginTitle" xml:space="preserve">
-    <value>Dropkeeper — entrar na Steam</value>
+    <value>Dropkeeper — sign in to Steam</value>
   </data>
   <data name="LoginScan" xml:space="preserve">
-    <value>Escaneie com o app Steam Mobile</value>
+    <value>Scan with the Steam Mobile app</value>
   </data>
   <data name="LoginPreparing" xml:space="preserve">
-    <value>Gerando o QR…</value>
+    <value>Generating the QR code…</value>
   </data>
   <data name="LoginWaiting" xml:space="preserve">
-    <value>Aguardando a aprovação no celular…</value>
+    <value>Waiting for approval on your phone…</value>
   </data>
   <data name="LoginSucceeded" xml:space="preserve">
-    <value>Login concluído</value>
+    <value>Signed in</value>
   </data>
   <data name="LoginFailed" xml:space="preserve">
-    <value>Não foi possível entrar. Tente de novo.</value>
+    <value>Could not sign in. Try again.</value>
   </data>
   <data name="LoginRetry" xml:space="preserve">
-    <value>Tentar de novo</value>
+    <value>Try again</value>
   </data>
   <data name="LoginPersistenceWarning" xml:space="preserve">
-    <value>Não há cofre de senhas disponível: o login não será salvo e o QR será pedido toda vez que o Dropkeeper abrir.</value>
+    <value>No password vault is available: the login will not be saved, and the QR code will be asked for every time Dropkeeper starts.</value>
   </data>
   <data name="LoginAgain" xml:space="preserve">
-    <value>Entrar de novo</value>
+    <value>Sign in again</value>
   </data>
   <data name="LoginWebExpired" xml:space="preserve">
-    <value>A Steam não está mais aceitando a sessão usada para ler as cartas. O Dropkeeper continua conectado; clique em "Entrar de novo" para escanear um novo QR.</value>
+    <value>Steam no longer accepts the session used to read your cards. Dropkeeper is still connected; click "Sign in again" to scan a new QR code.</value>
   </data>
   <data name="LoginNotSaved" xml:space="preserve">
-    <value>Não foi possível guardar o login no cofre de senhas: o QR será pedido de novo na próxima vez que o Dropkeeper abrir.</value>
+    <value>Could not save the login in the password vault: the QR code will be asked for again the next time Dropkeeper starts.</value>
   </data>
   <data name="CardsFormat" xml:space="preserve">
-    <value>{0} em {1} jogos</value>
+    <value>{0} in {1} games</value>
   </data>
   <data name="CardsFormatOne" xml:space="preserve">
-    <value>{0} em 1 jogo</value>
+    <value>{0} in 1 game</value>
   </data>
   <data name="StatLabelStatus" xml:space="preserve">
     <value>STATUS</value>
   </data>
   <data name="StatLabelCards" xml:space="preserve">
-    <value>CARTAS</value>
+    <value>CARDS</value>
   </data>
   <data name="StateDropping" xml:space="preserve">
-    <value>dropando</value>
+    <value>dropping</value>
   </data>
   <data name="StateAccumulating" xml:space="preserve">
-    <value>acumulando</value>
+    <value>idling</value>
   </data>
   <data name="StateQueued" xml:space="preserve">
-    <value>na fila</value>
+    <value>queued</value>
   </data>
   <data name="RunNowTip" xml:space="preserve">
-    <value>Rodar agora</value>
+    <value>Run now</value>
   </data>
   <data name="RefreshTip" xml:space="preserve">
-    <value>Atualizar cartas</value>
+    <value>Refresh cards</value>
   </data>
   <data name="RunNowCancelTip" xml:space="preserve">
-    <value>Voltar ao automático</value>
+    <value>Back to automatic</value>
   </data>
   <data name="StateRunNow" xml:space="preserve">
-    <value>rodando agora</value>
+    <value>running now</value>
   </data>
   <data name="GlyphRunNowCancel" xml:space="preserve">
     <value>■</value>
   </data>
   <data name="BlockTip" xml:space="preserve">
-    <value>Bloquear</value>
+    <value>Block</value>
   </data>
   <data name="MenuBlocklist" xml:space="preserve">
-    <value>Lista de bloqueio</value>
+    <value>Blocked games</value>
   </data>
   <data name="MenuSettings" xml:space="preserve">
-    <value>Configurações</value>
+    <value>Settings</value>
   </data>
   <data name="MenuLogout" xml:space="preserve">
-    <value>Sair da conta</value>
+    <value>Log out</value>
   </data>
   <data name="ErrorFormat" xml:space="preserve">
-    <value>Erro: {0}</value>
+    <value>Error: {0}</value>
   </data>
   <data name="ErrorSettingsBusy" xml:space="preserve">
-    <value>Não foi possível salvar as configurações. Tente de novo.</value>
+    <value>Could not save the settings. Try again.</value>
   </data>
   <data name="ErrorLogout" xml:space="preserve">
-    <value>Não foi possível sair da conta. Tente de novo.</value>
+    <value>Could not log out. Try again.</value>
   </data>
   <data name="EmptyList" xml:space="preserve">
-    <value>Nenhum jogo com cartas para coletar.</value>
+    <value>No games with cards left to collect.</value>
   </data>
   <data name="BlocklistTitle" xml:space="preserve">
-    <value>Dropkeeper — lista de bloqueio</value>
+    <value>Dropkeeper — blocked games</value>
   </data>
   <data name="BlocklistEmpty" xml:space="preserve">
-    <value>Nenhum jogo bloqueado.</value>
+    <value>No blocked games.</value>
   </data>
   <data name="BlocklistUnblock" xml:space="preserve">
-    <value>Desbloquear</value>
+    <value>Unblock</value>
   </data>
   <data name="BlockedAppFallback" xml:space="preserve">
     <value>App {0}</value>
   </data>
   <data name="SettingsTitle" xml:space="preserve">
-    <value>Dropkeeper — configurações</value>
+    <value>Dropkeeper — settings</value>
   </data>
   <data name="SettingsHours" xml:space="preserve">
-    <value>Horas até as cartas caírem (Automático)</value>
+    <value>Hours until cards drop (Automatic)</value>
   </data>
   <data name="SettingsHoursHint" xml:space="preserve">
-    <value>No modo Automático, jogos com menos horas rodam juntos; ao chegar a esse valor, cada um roda sozinho.</value>
+    <value>In Automatic mode, games with fewer hours run together; once a game reaches this value, it runs on its own.</value>
   </data>
   <data name="SettingsIdle" xml:space="preserve">
-    <value>Nova verificação quando tudo acabar (horas)</value>
+    <value>Check again after everything is done (hours)</value>
   </data>
   <data name="SettingsTheme" xml:space="preserve">
-    <value>Tema</value>
+    <value>Theme</value>
   </data>
   <data name="SettingsThemeB" xml:space="preserve">
     <value>B — Windows 11</value>
   </data>
   <data name="SettingsSave" xml:space="preserve">
-    <value>Salvar</value>
+    <value>Save</value>
   </data>
   <data name="SettingsCancel" xml:space="preserve">
-    <value>Cancelar</value>
+    <value>Cancel</value>
   </data>
   <data name="GlyphMenu" xml:space="preserve">
     <value>▾</value>
@@ -191,33 +191,42 @@
     <value>▣</value>
   </data>
   <data name="ModeAuto" xml:space="preserve">
-    <value>Automático</value>
+    <value>Automatic</value>
   </data>
   <data name="ModeSolo" xml:space="preserve">
-    <value>Um por vez</value>
+    <value>One at a time</value>
   </data>
   <data name="ModeMulti" xml:space="preserve">
-    <value>Vários juntos</value>
+    <value>All together</value>
   </data>
   <data name="ModeAutoHint" xml:space="preserve">
-    <value>Vários jogos juntos até cada um passar de {0:0.#} h; depois, um de cada vez.</value>
+    <value>Several games together until each passes {0:0.#} h; then one at a time.</value>
   </data>
   <data name="ModeSoloHint" xml:space="preserve">
-    <value>Um jogo de cada vez; passa para o próximo quando as cartas acabam ou depois de {0:0.#} h.</value>
+    <value>One game at a time; moves to the next when its cards run out or after {0:0.#} h.</value>
   </data>
   <data name="ModeMultiHint" xml:space="preserve">
-    <value>Até {0} jogos ao mesmo tempo, sem parar em nenhum.</value>
+    <value>Up to {0} games at once, never stopping on one.</value>
   </data>
   <data name="SettingsMaxGames" xml:space="preserve">
-    <value>Jogos ao mesmo tempo</value>
+    <value>Games at once</value>
   </data>
   <data name="SettingsMaxGamesHint" xml:space="preserve">
-    <value>Usado nos modos Automático e Vários juntos. A Steam aceita até 32.</value>
+    <value>Used in Automatic and All together modes. Steam accepts up to 32.</value>
   </data>
   <data name="SettingsSoloHours" xml:space="preserve">
-    <value>Horas em cada jogo antes de trocar</value>
+    <value>Hours on each game before switching</value>
   </data>
   <data name="SettingsSoloHoursHint" xml:space="preserve">
-    <value>Usado nos modos Automático e Um por vez.</value>
+    <value>Used in Automatic and One at a time modes.</value>
+  </data>
+  <data name="ErrorSessionReplaced" xml:space="preserve">
+    <value>Session replaced by another login</value>
+  </data>
+  <data name="SettingsLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="SettingsLanguageHint" xml:space="preserve">
+    <value>Takes effect the next time Dropkeeper starts.</value>
   </data>
 </root>

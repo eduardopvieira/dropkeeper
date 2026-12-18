@@ -191,7 +191,7 @@ public sealed partial class MainViewModel : ObservableObject
             FarmerStatus.PausedByUser => (Strings.StatusPaused, "Warning"),
             FarmerStatus.PlayingElsewhere => (Strings.StatusPlayingElsewhere, "Warning"),
             FarmerStatus.NeedsLogin => (Strings.StatusNeedsLogin, "Danger"),
-            _ => (snapshot.ErrorMessage is { } error ? string.Format(Strings.ErrorFormat, error) : Strings.StatusError, "Danger"),
+            _ => (snapshot.Error is { } error ? string.Format(Strings.ErrorFormat, Localization.Describe(error)) : Strings.StatusError, "Danger"),
         };
         CardsText = snapshot.GameCount == 1
             ? string.Format(Strings.CardsFormatOne, snapshot.TotalCards)

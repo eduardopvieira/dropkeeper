@@ -75,4 +75,22 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal(5, s.SoloHoursPerGame);
         Assert.Equal(FarmStrategy.Solo, s.Strategy);
     }
+
+    [Fact]
+    public void Language_DefaultsToEnglish_SavesPortuguese()
+    {
+        var store = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var farmer = new Farmer(new FakeSteamSession(), new FakeBadgeSource(), store, TimeProvider.System);
+        var vm = new SettingsViewModel(store, farmer);
+        Assert.Equal(["English", "Português (Brasil)"], vm.LanguageNames);
+        Assert.Equal(0, vm.LanguageIndex);
+
+        vm.LanguageIndex = 7;
+        Assert.Equal(0, vm.LanguageIndex);
+        vm.LanguageIndex = 1;
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal("pt-BR", store.Load().Language);
+        Assert.Equal(1, new SettingsViewModel(store, farmer).LanguageIndex);
+    }
 }

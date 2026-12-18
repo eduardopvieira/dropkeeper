@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dropkeeper.App.Resources;
+using Dropkeeper.App.Services;
 using Dropkeeper.Core.Farming;
 using Dropkeeper.Core.Storage;
 
@@ -26,6 +27,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         IdleRecheckHours = s.IdleRecheckHours;
         MaxConcurrentGames = s.MaxConcurrentGames;
         SoloHoursPerGame = s.SoloHoursPerGame;
+        var language = Localization.Normalize(s.Language);
+        LanguageIndex = Math.Max(0, Localization.Languages.ToList().FindIndex(l => l.Code == language));
+    }
+
+    /// <summary>The names shown in the language box, in <see cref="Localization.Languages"/> order.</summary>
+    public IReadOnlyList<string> LanguageNames { get; } = Localization.Languages.Select(l => l.Name).ToList();
+
+    /// <summary>Index into <see cref="LanguageNames"/>; out-of-range values fall back to English.</summary>
+    public int LanguageIndex
+    {
+        get;
+        set => SetProperty(ref field, value >= 0 && value < Localization.Languages.Count ? value : 0);
     }
 
     /// <summary>Raised after a successful save, so the window closes.</summary>
@@ -72,6 +85,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.IdleRecheckHours = IdleRecheckHours;
             s.MaxConcurrentGames = MaxConcurrentGames;
             s.SoloHoursPerGame = SoloHoursPerGame;
+            s.Language = Localization.Languages[LanguageIndex].Code;
             _store.Save(s);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

@@ -85,11 +85,11 @@ public sealed class MainViewModelTests : IDisposable
                 new GameRow(40, "Bloqueado", 9, 0, GameRowState.Blocked, 0),
             ], 87, 31, 1, 30, null));
 
-        Assert.Equal("87 em 31 jogos", vm.CardsText);
-        Assert.Equal("Coletando cartas", vm.StatusText);
+        Assert.Equal("87 in 31 games", vm.CardsText);
+        Assert.Equal("Farming cards", vm.StatusText);
         Assert.Equal("fake", vm.AccountName);
         Assert.Equal([10u, 20u, 30u], vm.Games.Select(g => g.AppId));
-        Assert.Equal(["dropando", "acumulando", "na fila"], vm.Games.Select(g => g.StateLabel));
+        Assert.Equal(["dropping", "idling", "queued"], vm.Games.Select(g => g.StateLabel));
         Assert.Equal(["Accent", "AccentAccum", "Neutral"], vm.Games.Select(g => g.StateBrushKey));
         Assert.Equal([false, true, false], vm.Games.Select(g => g.ShowProgress));
         var accumulating = vm.Games[1];
@@ -127,9 +127,9 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Same(b, vm.Games[0]);
         Assert.Same(a, vm.Games[1]);
         Assert.Equal(3, b.CardsRemaining);
-        Assert.Equal("dropando", b.StateLabel);
-        Assert.Equal("na fila", a.StateLabel);
-        Assert.Equal("6 em 3 jogos", vm.CardsText);
+        Assert.Equal("dropping", b.StateLabel);
+        Assert.Equal("queued", a.StateLabel);
+        Assert.Equal("6 in 3 games", vm.CardsText);
 
         vm.Apply(Snapshot(FarmerStatus.Farming, new GameRow(10, "A", 2, 5, GameRowState.Dropping, 1)));
         Assert.Same(a, Assert.Single(vm.Games));
@@ -167,20 +167,20 @@ public sealed class MainViewModelTests : IDisposable
     public void PauseResume_TogglesLabel()
     {
         var vm = new MainViewModel(_farmer, _session, _cache);
-        Assert.Equal("Pausar", vm.PauseLabel);
+        Assert.Equal("Pause", vm.PauseLabel);
 
         vm.PauseResumeCommand.Execute(null);
         Assert.True(vm.IsPaused);
-        Assert.Equal("Retomar", vm.PauseLabel);
+        Assert.Equal("Resume", vm.PauseLabel);
 
         // An error or an expired login outranks the pause in the Farmer status; the label still follows the user.
         vm.Apply(Snapshot(FarmerStatus.Error));
         vm.Apply(Snapshot(FarmerStatus.NeedsLogin));
-        Assert.Equal("Retomar", vm.PauseLabel);
+        Assert.Equal("Resume", vm.PauseLabel);
 
         vm.PauseResumeCommand.Execute(null);
         Assert.False(vm.IsPaused);
-        Assert.Equal("Pausar", vm.PauseLabel);
+        Assert.Equal("Pause", vm.PauseLabel);
     }
 
     [Fact]

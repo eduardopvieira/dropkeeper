@@ -81,7 +81,7 @@ public sealed class FarmerTests : IAsyncDisposable
         Assert.Equal(new uint[] { 10 }, _session.LastDeclared);
         var s = F.Current;
         Assert.Equal(FarmerStatus.Farming, s.Status);
-        Assert.Null(s.ErrorMessage);
+        Assert.Null(s.Error);
         Assert.Equal(6, s.TotalCards);
         Assert.Equal(3, s.GameCount);
         Assert.Equal(2, s.SoloCount);
@@ -216,11 +216,11 @@ public sealed class FarmerTests : IAsyncDisposable
 
         await AdvanceAsync(TimeSpan.FromSeconds(1));
         Assert.Equal(FarmerStatus.Error, F.Current.Status);
-        Assert.Equal("Sessão substituída por outro login", F.Current.ErrorMessage);
+        Assert.Equal(FarmerError.SessionReplaced, F.Current.Error);
 
         await StepAsync(() => _session.RaiseStatus(SessionStatus.Connecting));
         Assert.Equal(FarmerStatus.Connecting, F.Current.Status);
-        Assert.Null(F.Current.ErrorMessage);
+        Assert.Null(F.Current.Error);
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public sealed class FarmerTests : IAsyncDisposable
         await StepAsync(() => _session.RaiseStatus(SessionStatus.Disconnected));
 
         Assert.Equal(FarmerStatus.Connecting, F.Current.Status);
-        Assert.Null(F.Current.ErrorMessage);
+        Assert.Null(F.Current.Error);
     }
 
     [Fact]

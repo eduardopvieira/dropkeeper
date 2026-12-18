@@ -2,6 +2,9 @@ namespace Dropkeeper.Core.Farming;
 
 public enum FarmerStatus { NeedsLogin, Connecting, Farming, PausedByUser, PlayingElsewhere, Done, Error }
 
+/// <summary>Why the Farmer stopped with <see cref="FarmerStatus.Error"/>; the app words it.</summary>
+public enum FarmerError { SessionReplaced }
+
 public enum GameRowState { Dropping, Accumulating, Queued, Blocked }
 
 public sealed record GameRow(
@@ -20,5 +23,5 @@ public sealed record FarmerSnapshot(
     int GameCount,
     int SoloCount,
     int MultiCount,
-    string? ErrorMessage,
+    FarmerError? Error,
     FarmOptions? Options = null /* the settings in use, for the mode band */);
