@@ -2,13 +2,12 @@
 
 A tray app for Windows and Linux that farms Steam trading cards for the games you already own.
 It tells Steam you are "playing" the right games, without starting any game process and without
-the Steam client open, and it uses almost no CPU.
+the Steam client open, and it uses almost no CPU. It supports both English and Brazilian Portuguese 
+(you can change the language through the settings menu)
 
-- **QR login** through the Steam Mobile app: Dropkeeper never sees or asks for your password.
-- **Three modes**, one click away: Automatic, One at a time and All together.
-- **Pauses on its own** when you open a real game, and resumes when you close it.
-- Lives in the **tray**; per-game **Run now** and **Block**, and a **Refresh cards** button.
-- In **English** by default, also in **Brazilian Portuguese** (Settings > Language).
+- Safe login using QR through the Steam Mobile app;
+- There are three modes: Automatic, One at a time and All together;
+- Pauses on its own when you open a real game, and resumes when you close it.
 
 ## Install
 
@@ -22,7 +21,7 @@ the Steam client open, and it uses almost no CPU.
 Dropkeeper tells you when a new version is out (see [Updates](#updates)); running a newer installer by hand
 also updates it in place. Your settings and login are kept.
 
-**SmartScreen:** the installer is not code-signed, so Windows shows "Windows protected your PC" the
+The installer is **not** code-signed, so Windows shows "Windows protected your PC" the
 first time. Click **More info**, then **Run anyway**. Check the SHA-256 first (below) if you want to be
 sure the file is the published one.
 
@@ -54,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/eduardopvieira/dropkeeper/main/inst
 
 What Linux needs:
 
-- **`secret-tool`** to keep you logged in (package `libsecret-tools` on Debian/Ubuntu, `libsecret` on
+- (optional) **`secret-tool`** to keep you logged in (package `libsecret-tools` on Debian/Ubuntu, `libsecret` on
   Fedora and Arch). Without it Dropkeeper still works, but asks for the QR code every time it starts.
 - A **tray** that supports StatusNotifierItem/AppIndicator. On **GNOME**, install the
   **AppIndicator and KStatusNotifierItem Support** extension.
@@ -83,23 +82,21 @@ by itself.
 
 Pick a mode in the band above the game list:
 
-| Mode | What it does |
-| --- | --- |
-| **Automatic** (default) | Games run together until each one passes the "hours until cards drop" (3 h). Then they run one at a time, which is when cards drop fastest. |
-| **One at a time** | Always one game, moving to the next when its cards run out or after the "hours on each game" (10 h). |
-| **All together** | Up to the "games at once" (32, Steam's limit) at the same time, never stopping on one. |
+**Automatic** (default): Games run together until each one passes the "hours until cards drop" (3 h). Then they run one at a time, which is when cards drop fastest.
+**One at a time**: Always one game, moving to the next when its cards run out or after the "hours on each game" (10 h).
+**All together**: Up to the "games at once" (32, Steam's limit) at the same time, never stopping on one.
 
-The numbers in brackets are the defaults; change them in **Settings** (gear button).
+The numbers in brackets are the defaults, you can change them in **Settings** (gear button).
 
 ### Other controls
 
-- **▶ Run now** on a game runs just that game; click it again (■) to go back to the mode.
-- **⊘ Block** hides a game from farming; the **lock** button lists blocked games to unblock them.
+- **Run now** on a game runs just that game; click it again (■) to go back to the mode.
+- **Block** hides a game from farming and adds it to the block list, which can be accessed by the lock button.
 - **Refresh cards** reads your badges right away (then waits 30 s before allowing another refresh).
 - **Pause / Resume** stops and restarts farming.
-- Closing the window (**X**) only hides Dropkeeper in the tray. To quit, choose **Exit** in the tray menu.
+- Closing the window using the **X** button only hides Dropkeeper in the tray. To quit, choose **Exit** in the tray menu.
 - When you open a real game, the Steam client warns that the account is **playing on another
-  computer**. Confirm, and Dropkeeper pauses by itself; it resumes about a minute after you close the game.
+  computer**. Confirm, and Dropkeeper pauses by itself. It resumes about a minute after you close the game.
 
 ### Where things are kept
 
@@ -108,7 +105,7 @@ The numbers in brackets are the defaults; change them in **Settings** (gear butt
 | Settings (`settings.json`) and logs | `%APPDATA%\Dropkeeper` | `~/.config/dropkeeper` |
 | Login token | `%APPDATA%\Dropkeeper`, encrypted with DPAPI | Your keyring (Secret Service) |
 
-Everything stays on your computer.
+Any information leaves your computer. Everything stays there.
 
 ## Updates
 
@@ -135,8 +132,8 @@ remove the device in **Steam Mobile > Authorized devices**.
 ## How the login works
 
 - Login is by **QR code**: you approve it in the **Steam Mobile** app. The program never sees or asks
-  for your password, and you never copy cookies.
-- Only the session token (refresh token) is stored, and **always encrypted**: with DPAPI on Windows and
+  for your password or cookies.
+- Only the session token (refresh token) is stored, and **always encrypted** with DPAPI on Windows and
   with the Secret Service (GNOME Keyring or KWallet) on Linux. No token in plain text, on disk or in logs.
 - You can revoke access at any time in **Steam Mobile > Authorized devices**, or with **Log out** in the app.
 
