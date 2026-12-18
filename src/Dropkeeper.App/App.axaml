@@ -4,6 +4,11 @@
              RequestedThemeVariant="Dark">
   <Application.Resources>
     <ResourceDictionary>
+      <!-- Icons as 24x24 vector paths: the same on Windows and Linux, no icon font needed. -->
+      <StreamGeometry x:Key="IconPause">M6,4 H10 V20 H6 Z M14,4 H18 V20 H14 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconResume">M7,4 L20,12 L7,20 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconLock">F0 M5,10 H19 V21 H5 Z M7.5,10 V7.5 A4.5,4.5 0 0 1 16.5,7.5 V10 H14.5 V7.5 A2.5,2.5 0 0 0 9.5,7.5 V10 Z</StreamGeometry>
+      <StreamGeometry x:Key="IconSettings">F0 M19.27,9.78 L21.78,9.92 L21.78,14.08 L19.27,14.22 L18.71,15.57 L20.39,17.45 L17.45,20.39 L15.57,18.71 L14.22,19.27 L14.08,21.78 L9.92,21.78 L9.78,19.27 L8.43,18.71 L6.55,20.39 L3.61,17.45 L5.29,15.57 L4.73,14.22 L2.22,14.08 L2.22,9.92 L4.73,9.78 L5.29,8.43 L3.61,6.55 L6.55,3.61 L8.43,5.29 L9.78,4.73 L9.92,2.22 L14.08,2.22 L14.22,4.73 L15.57,5.29 L17.45,3.61 L20.39,6.55 L18.71,8.43 Z M15.2,12 A3.2,3.2 0 1 1 8.8,12 A3.2,3.2 0 1 1 15.2,12 Z</StreamGeometry>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Dropkeeper.App/Themes/ThemeB.axaml" />
       </ResourceDictionary.MergedDictionaries>
@@ -26,6 +31,28 @@
       <Setter Property="Background" Value="{DynamicResource Accent}" />
       <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
       <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <!-- Pause / resume: dark steel blue, white text, icon on the left. -->
+    <Style Selector="Button.action /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Action}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAction}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ActionHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAction}" />
+    </Style>
+    <Style Selector="Button.action:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ActionPressed}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAction}" />
+    </Style>
+    <!-- Square tool buttons beside the stat cards (blocklist, settings). -->
+    <Style Selector="Button.tool /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Divider}" />
     </Style>
     <!-- Small borderless icon buttons (▶ / ⊘ in the game list). -->
     <Style Selector="Button.icon">

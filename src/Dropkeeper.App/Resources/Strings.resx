@@ -14,7 +14,7 @@
     <value>Pausar</value>
   </data>
   <data name="TrayResume" xml:space="preserve">
-    <value>Continuar</value>
+    <value>Retomar</value>
   </data>
   <data name="TrayExit" xml:space="preserve">
     <value>Sair</value>

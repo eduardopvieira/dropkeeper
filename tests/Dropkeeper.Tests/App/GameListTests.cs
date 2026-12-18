@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -70,6 +71,38 @@ public sealed class GameListTests : IDisposable
         await cts.CancelAsync();
         await run!.WaitAsync(StepTimeout, ct);
     }
+
+    [Fact]
+    public async Task Header_LockAndGear_OpenBlocklistAndSettings()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var session = new FakeSteamSession();
+        var farmer = new Farmer(session, new FakeBadgeSource(), new SettingsStore(Path.Combine(_dir, "settings.json")), TimeProvider.System);
+        using var covers = new CoverCache(Path.Combine(_dir, "covers"), new StubHandler(_ => throw new HttpRequestException("offline")));
+
+        await HeadlessApp.Session.Value.Dispatch(() =>
+        {
+            var vm = new MainViewModel(farmer, session, covers);
+            var blocklist = 0;
+            var settings = 0;
+            vm.OpenBlocklistRequested += () => blocklist++;
+            vm.OpenSettingsRequested += () => settings++;
+            var window = new MainWindow { DataContext = vm };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            Click(window, Named(window, Strings.MenuBlocklist));
+            Click(window, Named(window, Strings.MenuSettings));
+
+            Assert.Equal(1, blocklist);
+            Assert.Equal(1, settings);
+            window.Close();
+            return Task.FromResult(true);
+        }, ct);
+    }
+
+    private static Button Named(Window window, string name) =>
+        window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == name);
 
     /// <summary>The ▶ or ⊘ button of the row showing <paramref name="game"/>; it must be enabled.</summary>
     private static Button ButtonOf(Window window, string game, string glyph)

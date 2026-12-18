@@ -136,12 +136,12 @@ public sealed class MainViewModelTests : IDisposable
 
         vm.PauseResumeCommand.Execute(null);
         Assert.True(vm.IsPaused);
-        Assert.Equal("Continuar", vm.PauseLabel);
+        Assert.Equal("Retomar", vm.PauseLabel);
 
         // An error or an expired login outranks the pause in the Farmer status; the label still follows the user.
         vm.Apply(Snapshot(FarmerStatus.Error));
         vm.Apply(Snapshot(FarmerStatus.NeedsLogin));
-        Assert.Equal("Continuar", vm.PauseLabel);
+        Assert.Equal("Retomar", vm.PauseLabel);
 
         vm.PauseResumeCommand.Execute(null);
         Assert.False(vm.IsPaused);
