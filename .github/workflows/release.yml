@@ -28,10 +28,13 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release
       - name: Publish
+        shell: bash
+        # The tag (v1.2.3) becomes the app's version, which it compares with the latest release.
         run: >
           dotnet publish src/Dropkeeper.App -c Release -r ${{ matrix.rid }}
           --self-contained -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version="${GITHUB_REF_NAME#v}"
           -o publish/${{ matrix.rid }}
       - name: Installer (Windows)
         if: matrix.rid == 'win-x64'
