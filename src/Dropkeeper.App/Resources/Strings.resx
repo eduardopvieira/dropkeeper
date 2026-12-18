@@ -232,4 +232,28 @@
   <data name="HoursPlayedFormat" xml:space="preserve">
     <value>{0:0.#} h played</value>
   </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Dropkeeper {0} is available.</value>
+  </data>
+  <data name="UpdateInstall" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="UpdateDownload" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="UpdateLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="UpdateWorking" xml:space="preserve">
+    <value>Downloading the update…</value>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>The update did not work. Try again, or download it from the Releases page.</value>
+  </data>
+  <data name="NotifyUpdate" xml:space="preserve">
+    <value>Version {0} is available. Open Dropkeeper to update.</value>
+  </data>
+  <data name="SettingsCheckUpdates" xml:space="preserve">
+    <value>Check for new versions (once a day, on GitHub)</value>
+  </data>
 </root>

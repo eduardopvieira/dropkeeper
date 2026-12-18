@@ -44,6 +44,7 @@
           <TextBlock Text="{x:Static res:Strings.SettingsLanguageHint}" FontSize="12" Opacity="0.6"
                      TextWrapping="Wrap" />
         </StackPanel>
+        <CheckBox IsChecked="{Binding CheckForUpdates}" Content="{x:Static res:Strings.SettingsCheckUpdates}" />
         <StackPanel Spacing="6">
           <TextBlock Text="{x:Static res:Strings.SettingsTheme}" FontWeight="SemiBold" />
           <!-- Only theme B exists in v1; the others are future work. -->

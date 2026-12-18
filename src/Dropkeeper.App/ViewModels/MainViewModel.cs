@@ -139,6 +139,48 @@ public sealed partial class MainViewModel : ObservableObject
         Mode = mode;
     }
 
+    private Func<Task>? _applyUpdate;
+
+    /// <summary>"Dropkeeper 0.2.0 is available."; null hides the update bar.</summary>
+    [ObservableProperty]
+    public partial string? UpdateText { get; private set; }
+
+    /// <summary>"Update" when this copy can install it, "Download" when it can only open the release page.</summary>
+    [ObservableProperty]
+    public partial string UpdateButtonText { get; private set; } = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallUpdateCommand))]
+    public partial bool IsUpdating { get; private set; }
+
+    /// <summary>Shows the update bar. <paramref name="apply"/> installs it; it throws when that fails.</summary>
+    public void ShowUpdate(string version, bool canInstall, Func<Task> apply)
+    {
+        _applyUpdate = apply;
+        UpdateText = string.Format(Strings.UpdateAvailable, version);
+        UpdateButtonText = canInstall ? Strings.UpdateInstall : Strings.UpdateDownload;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanInstallUpdate))]
+    private async Task InstallUpdateAsync()
+    {
+        if (_applyUpdate is null) return;
+        IsUpdating = true;
+        ErrorText = null;
+        try { await _applyUpdate(); }
+        catch (Exception)
+        {
+            ErrorText = Strings.UpdateFailed;
+        }
+        finally { IsUpdating = false; }
+    }
+
+    private bool CanInstallUpdate() => !IsUpdating;
+
+    /// <summary>"Later": hides the bar until the next start or the next version.</summary>
+    [RelayCommand]
+    private void DismissUpdate() => UpdateText = null;
+
     [RelayCommand]
     private void RunNow(uint appId) => _farmer.RunNow(appId);
 

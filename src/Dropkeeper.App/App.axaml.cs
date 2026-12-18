@@ -38,6 +38,11 @@ public partial class App : Application
     private MainViewModel? _mainVm;
     private Task? _farmerRun;
     private INotifier? _notifier;
+    private AppUpdater? _updater;
+
+    /// <summary>First update check this long after start, then once a day.</summary>
+    private static readonly TimeSpan FirstUpdateCheck = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan UpdateCheckInterval = TimeSpan.FromHours(24);
     private TrayController? _tray;
     private bool _trayAvailable;
     private bool _loggedIn;
@@ -103,6 +108,7 @@ public partial class App : Application
             // Started before logging in (ruling R11): the Farmer learns the session state, including a game
             // already open elsewhere, only from events. Started on the UI thread so Changed arrives here.
             _farmerRun = _farmer.RunAsync(_cts.Token);
+            _ = CheckForUpdatesAsync(mainVm, _cts.Token);
 
             // A second launch asks this one to show its window.
             Instance?.SetShowHandler(() => Dispatcher.UIThread.Post(Open));
@@ -315,6 +321,49 @@ public partial class App : Application
         _badges?.Dispose();
         _covers?.Dispose();
         _tray?.Dispose();
+        _updater?.Dispose();
         _desktop?.Shutdown();
+    }
+
+    /// <summary>
+    /// Once a day (when allowed in the settings), asks GitHub for a newer release and shows the update bar;
+    /// the tray notification comes once per version. Local builds (0.0.0-dev) never check.
+    /// </summary>
+    private async Task CheckForUpdatesAsync(MainViewModel mainVm, CancellationToken ct)
+    {
+        if (AppUpdater.CurrentVersion is null) return;
+        var updater = _updater = new AppUpdater(_log);
+        Version? notified = null;
+        try
+        {
+            await Task.Delay(FirstUpdateCheck, ct);
+            while (true)
+            {
+                if (UpdateChecksAllowed() && await updater.CheckAsync(ct) is { } update && update.Version != notified)
+                {
+                    notified = update.Version;
+                    var version = update.Version.ToString(3);
+                    _log.LogInformation("Update available: {Version} ({Kind})", version, updater.Kind);
+                    var canInstall = update.AssetUrl is not null && updater.Kind != InstallKind.Manual;
+                    mainVm.ShowUpdate(version, canInstall, async () =>
+                    {
+                        if (await updater.ApplyAsync(update, ct)) await ExitAsync();
+                    });
+                    _notifier?.Show(Strings.AppName, string.Format(Strings.NotifyUpdate, version));
+                }
+                await Task.Delay(UpdateCheckInterval, ct);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Update checks stopped");
+        }
+    }
+
+    private bool UpdateChecksAllowed()
+    {
+        try { return _settings?.Load().CheckForUpdates ?? true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return true; }
     }
 }

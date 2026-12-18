@@ -60,6 +60,8 @@ Name: "{userstartup}\Dropkeeper"; Filename: "{app}\Dropkeeper.exe"; Tasks: start
 
 [Run]
 Filename: "{app}\Dropkeeper.exe"; Description: "{cm:LaunchProgram,Dropkeeper}"; Flags: nowait postinstall skipifsilent
+; The app's own update runs this installer with /SILENT /RELAUNCH: open Dropkeeper again afterwards.
+Filename: "{app}\Dropkeeper.exe"; Flags: nowait; Check: Relaunch
 
 [UninstallDelete]
 ; Left by manual installs from before the installer existed.
@@ -67,6 +69,11 @@ Type: files; Name: "{app}\Dropkeeper.ico"
 Type: files; Name: "{app}\Dropkeeper.old.exe"
 
 [Code]
+function Relaunch(): Boolean;
+begin
+  Result := WizardSilent and (Pos('/RELAUNCH', Uppercase(GetCmdTail)) > 0);
+end;
+
 // Dropkeeper hides in the tray when its window closes, so it is still running during an
 // upgrade or uninstall: stop it first, or its exe could not be replaced or removed.
 procedure StopDropkeeper();

@@ -5,5 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>latest</LangVersion>
+    <!-- Local builds; the release workflow passes -p:Version from the tag. "-dev" turns update checks off. -->
+    <Version>0.0.0-dev</Version>
   </PropertyGroup>
 </Project>

@@ -82,6 +82,22 @@
       </Button>
     </Grid>
 
+    <!-- Update bar: shown when a newer release exists. -->
+    <Border DockPanel.Dock="Top" Margin="12,0,12,10" Padding="12,8" CornerRadius="8"
+            Background="{DynamicResource Action}"
+            IsVisible="{Binding UpdateText, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid ColumnDefinitions="*,Auto,8,Auto" ColumnSpacing="8">
+        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource OnAction}"
+                   Text="{Binding UpdateText}" />
+        <TextBlock Grid.Column="1" Grid.ColumnSpan="3" VerticalAlignment="Center" Foreground="{DynamicResource OnAction}" Opacity="0.8"
+                   Text="{x:Static res:Strings.UpdateWorking}" IsVisible="{Binding IsUpdating}" />
+        <Button Grid.Column="1" Classes="primary" Content="{Binding UpdateButtonText}"
+                Command="{Binding InstallUpdateCommand}" IsVisible="{Binding !IsUpdating}" />
+        <Button Grid.Column="3" Content="{x:Static res:Strings.UpdateLater}" Foreground="{DynamicResource OnAction}"
+                Background="Transparent" Command="{Binding DismissUpdateCommand}" IsVisible="{Binding !IsUpdating}" />
+      </Grid>
+    </Border>
+
     <!-- Mode band: Automático | Um por vez | Vários juntos, with one line on what the mode does. -->
     <StackPanel DockPanel.Dock="Top" Margin="12,0,12,10" Spacing="4">
       <Border Background="{DynamicResource Surface}" CornerRadius="8" Padding="3">

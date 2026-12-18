@@ -228,6 +228,32 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateBar_ShowsInstallsAndReportsFailure()
+    {
+        var vm = new MainViewModel(_farmer, _session, _cache);
+        Assert.Null(vm.UpdateText);
+
+        var calls = 0;
+        vm.ShowUpdate("0.2.0", canInstall: true, () => { calls++; return Task.CompletedTask; });
+        Assert.Equal("Dropkeeper 0.2.0 is available.", vm.UpdateText);
+        Assert.Equal("Update", vm.UpdateButtonText);
+
+        await vm.InstallUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(1, calls);
+        Assert.False(vm.IsUpdating);
+        Assert.Null(vm.ErrorText);
+
+        vm.ShowUpdate("0.2.0", canInstall: false, () => throw new InvalidDataException("bad hash"));
+        Assert.Equal("Download", vm.UpdateButtonText);
+        await vm.InstallUpdateCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.ErrorText);
+        Assert.False(vm.IsUpdating);
+
+        vm.DismissUpdateCommand.Execute(null);
+        Assert.Null(vm.UpdateText);
+    }
+
+    [Fact]
     public async Task Logout_LogsOutThenRaisesLoggedOut()
     {
         var vm = new MainViewModel(_farmer, _session, _cache);

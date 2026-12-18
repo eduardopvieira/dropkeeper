@@ -93,4 +93,18 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal("pt-BR", store.Load().Language);
         Assert.Equal(1, new SettingsViewModel(store, farmer).LanguageIndex);
     }
+
+    [Fact]
+    public void CheckForUpdates_OnByDefault_CanBeTurnedOff()
+    {
+        var store = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var farmer = new Farmer(new FakeSteamSession(), new FakeBadgeSource(), store, TimeProvider.System);
+        var vm = new SettingsViewModel(store, farmer);
+        Assert.True(vm.CheckForUpdates);
+
+        vm.CheckForUpdates = false;
+        vm.SaveCommand.Execute(null);
+
+        Assert.False(store.Load().CheckForUpdates);
+    }
 }

@@ -27,6 +27,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         IdleRecheckHours = s.IdleRecheckHours;
         MaxConcurrentGames = s.MaxConcurrentGames;
         SoloHoursPerGame = s.SoloHoursPerGame;
+        CheckForUpdates = s.CheckForUpdates;
         var language = Localization.Normalize(s.Language);
         LanguageIndex = Math.Max(0, Localization.Languages.ToList().FindIndex(l => l.Code == language));
     }
@@ -73,6 +74,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [ObservableProperty]
+    public partial bool CheckForUpdates { get; set; }
+
+    [ObservableProperty]
     public partial string? ErrorText { get; private set; }
 
     [RelayCommand]
@@ -86,6 +90,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             s.MaxConcurrentGames = MaxConcurrentGames;
             s.SoloHoursPerGame = SoloHoursPerGame;
             s.Language = Localization.Languages[LanguageIndex].Code;
+            s.CheckForUpdates = CheckForUpdates;
             _store.Save(s);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

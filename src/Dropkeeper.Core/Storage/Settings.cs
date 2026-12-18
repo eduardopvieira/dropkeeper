@@ -24,6 +24,9 @@ public sealed class Settings
     /// <summary>UI language: "en" (default) or "pt-BR". Read once at startup.</summary>
     public string Language { get; set; } = "en";
 
+    /// <summary>Look for a newer release on GitHub once a day.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     /// <summary>Always yields valid options: out-of-range values are clamped.</summary>
     public FarmOptions ToFarmOptions()
     {

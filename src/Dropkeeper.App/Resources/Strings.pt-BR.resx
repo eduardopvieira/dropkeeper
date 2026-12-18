@@ -232,4 +232,28 @@
   <data name="HoursPlayedFormat" xml:space="preserve">
     <value>{0:0.#} h jogadas</value>
   </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>O Dropkeeper {0} está disponível.</value>
+  </data>
+  <data name="UpdateInstall" xml:space="preserve">
+    <value>Atualizar</value>
+  </data>
+  <data name="UpdateDownload" xml:space="preserve">
+    <value>Baixar</value>
+  </data>
+  <data name="UpdateLater" xml:space="preserve">
+    <value>Depois</value>
+  </data>
+  <data name="UpdateWorking" xml:space="preserve">
+    <value>Baixando a atualização…</value>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>A atualização não deu certo. Tente de novo, ou baixe pela página Releases.</value>
+  </data>
+  <data name="NotifyUpdate" xml:space="preserve">
+    <value>A versão {0} está disponível. Abra o Dropkeeper para atualizar.</value>
+  </data>
+  <data name="SettingsCheckUpdates" xml:space="preserve">
+    <value>Procurar versões novas (uma vez por dia, no GitHub)</value>
+  </data>
 </root>

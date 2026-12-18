@@ -19,7 +19,8 @@ the Steam client open, and it uses almost no CPU.
 2. Run it. It installs for your user only (no administrator rights), adds a Start menu entry and,
    if you leave the box checked, a desktop shortcut. It can also start Dropkeeper when you sign in.
 
-Running a newer installer updates Dropkeeper in place; your settings and login are kept.
+Dropkeeper tells you when a new version is out (see [Updates](#updates)); running a newer installer by hand
+also updates it in place. Your settings and login are kept.
 
 **SmartScreen:** the installer is not code-signed, so Windows shows "Windows protected your PC" the
 first time. Click **More info**, then **Run anyway**. Check the SHA-256 first (below) if you want to be
@@ -36,7 +37,8 @@ curl -fsSL https://raw.githubusercontent.com/eduardopvieira/dropkeeper/main/inst
 
 This downloads the latest release, checks it against `SHA256SUMS.txt`, and installs it for your user
 (no sudo): the program in `~/.local/share/dropkeeper`, a `dropkeeper` command in `~/.local/bin`, and an
-entry in your app menu. Run the same command again to update.
+entry in your app menu. Dropkeeper then updates itself (see [Updates](#updates)), or run the same command
+again.
 
 Options go after `sh -s --`:
 
@@ -108,6 +110,18 @@ The numbers in brackets are the defaults; change them in **Settings** (gear butt
 
 Everything stays on your computer.
 
+## Updates
+
+Once a day, Dropkeeper asks GitHub whether a newer release exists. When one does, a bar appears at the top
+of the window and the tray shows a notification:
+
+- **Update** (installed with the Windows installer or with `install.sh`): downloads the new version, checks
+  it against the release's `SHA256SUMS.txt`, installs it and opens Dropkeeper again.
+- **Download** (portable `.exe` or a copy placed by hand): opens the release page.
+
+Turn this off in **Settings** ("Check for new versions"). The check sends nothing about you: it is a plain
+request for the latest release.
+
 ## Uninstall
 
 - **Windows:** Settings > Apps > Installed apps > Dropkeeper > Uninstall. It asks whether to also delete
@@ -148,7 +162,8 @@ risk; the authors are not responsible for any action Valve takes on your account
 
 ## Privacy
 
-No telemetry and no update checks. The program only talks to Steam.
+No telemetry. The program talks to Steam and, once a day unless you turn it off, to GitHub to look for a
+new version.
 
 ## Credits
 
