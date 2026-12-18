@@ -35,6 +35,9 @@ Compression=lzma2/max
 SolidCompression=yes
 OutputBaseFilename=Dropkeeper-{#AppVersion}-setup-win-x64
 ShowLanguageDialog=auto
+; Windows caches icons by file path: without this, an upgrade can keep showing the icon of an older build
+; (it tells Explorer to rebuild its icon list at the end of setup).
+ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -59,9 +62,16 @@ Name: "{autodesktop}\Dropkeeper"; Filename: "{app}\Dropkeeper.exe"; Tasks: deskt
 Name: "{userstartup}\Dropkeeper"; Filename: "{app}\Dropkeeper.exe"; Tasks: startup
 
 [Run]
+; Also drop the per-user icon cache, so shortcuts show the current icon right away.
+Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden skipifdoesntexist
 Filename: "{app}\Dropkeeper.exe"; Description: "{cm:LaunchProgram,Dropkeeper}"; Flags: nowait postinstall skipifsilent
 ; The app's own update runs this installer with /SILENT /RELAUNCH: open Dropkeeper again afterwards.
 Filename: "{app}\Dropkeeper.exe"; Flags: nowait; Check: Relaunch
+
+[InstallDelete]
+; Left by manual installs from before the installer existed.
+Type: files; Name: "{app}\Dropkeeper.ico"
+Type: files; Name: "{app}\Dropkeeper.old.exe"
 
 [UninstallDelete]
 ; Left by manual installs from before the installer existed.
