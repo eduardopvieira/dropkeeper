@@ -36,7 +36,7 @@ public sealed class Farmer(
     private sealed record PauseSignal(bool Paused) : FarmerSignal;
     private sealed record RunNowSignal(uint AppId) : FarmerSignal;
     private sealed record ReplanSignal : FarmerSignal;
-    private sealed record ApplySettingsSignal(TaskCompletionSource Done) : FarmerSignal;
+    private sealed record RefreshSignal(TaskCompletionSource Done, bool ClearRunNow) : FarmerSignal;
 
     private readonly Channel<FarmerSignal> _signals =
         Channel.CreateUnbounded<FarmerSignal>(new UnboundedChannelOptions { SingleReader = true });
@@ -102,10 +102,15 @@ public sealed class Farmer(
     /// The settings were saved: drops any "Rodar agora" (the new settings decide again), reads every badge
     /// and replans with the new options.
     /// </summary>
-    public Task ApplySettingsAsync()
+    public Task ApplySettingsAsync() => RefreshAsync(clearRunNow: true);
+
+    /// <summary>"Atualizar": reads every badge now and replans; a "Rodar agora" stays.</summary>
+    public Task RefreshAsync() => RefreshAsync(clearRunNow: false);
+
+    private Task RefreshAsync(bool clearRunNow)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (!_signals.Writer.TryWrite(new ApplySettingsSignal(done))) done.TrySetResult();
+        if (!_signals.Writer.TryWrite(new RefreshSignal(done, clearRunNow))) done.TrySetResult();
         return done.Task;
     }
 
@@ -149,7 +154,7 @@ public sealed class Farmer(
         {
             _signals.Writer.TryComplete();
             while (_signals.Reader.TryRead(out var signal))
-                if (signal is ApplySettingsSignal r) r.Done.TrySetResult();
+                if (signal is RefreshSignal r) r.Done.TrySetResult();
             if (_declared.Count > 0) await DeclareAsync([]);
         }
     }
@@ -284,11 +289,15 @@ public sealed class Farmer(
                 await ReplanAsync(force: false, ct);
                 break;
 
-            case ApplySettingsSignal r:
+            case RefreshSignal r:
                 try
                 {
-                    if (_runNow is uint pinned) _log.LogInformation("Settings changed: run now cleared ({AppId})", pinned);
-                    _runNow = null;
+                    if (r.ClearRunNow && _runNow is uint pinned)
+                    {
+                        _log.LogInformation("Settings changed: run now cleared ({AppId})", pinned);
+                        _runNow = null;
+                    }
+                    else if (!r.ClearRunNow) _log.LogInformation("Refresh requested by the user");
                     if (_sessionStatus == SessionStatus.LoggedIn) await LoadAllAsync(ct);
                     else Publish();
                 }

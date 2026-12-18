@@ -88,6 +88,11 @@ public partial class App : Application
             // Both the tray and the main window pause through the view model, so their labels agree.
             tray.PauseRequested += () => mainVm.SetPaused(true);
             tray.ResumeRequested += () => mainVm.SetPaused(false);
+            // Same command as the window's button, so the cooldown holds for both.
+            tray.RefreshRequested += () =>
+            {
+                if (mainVm.RefreshCommand.CanExecute(null)) mainVm.RefreshCommand.Execute(null);
+            };
             mainVm.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(MainViewModel.IsPaused)) tray.SetPaused(mainVm.IsPaused);

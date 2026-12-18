@@ -29,7 +29,7 @@
     </Grid>
 
     <!-- Stat cards, blocklist and settings buttons, and the pause button. -->
-    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,*,8,Auto,8,Auto,8,Auto" Margin="12,0,12,10">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,*,8,Auto,8,Auto,8,Auto,8,Auto" Margin="12,0,12,10">
       <Border Background="{DynamicResource Surface}" CornerRadius="8" Padding="10">
         <StackPanel Spacing="2">
           <TextBlock Text="{x:Static res:Strings.StatLabelStatus}" FontSize="10" Opacity="0.6" />
@@ -49,19 +49,28 @@
       </Border>
       <Button Grid.Column="4" Classes="tool" Width="48" VerticalAlignment="Stretch"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              ToolTip.Tip="{x:Static res:Strings.RefreshTip}"
+              ToolTip.ShowOnDisabled="True"
+              AutomationProperties.Name="{x:Static res:Strings.RefreshTip}"
+              Command="{Binding RefreshCommand}">
+        <PathIcon Data="{StaticResource IconRefresh}" Width="18" Height="18"
+                  RenderTransform="rotate(0deg)" Classes.spinning="{Binding IsRefreshing}" />
+      </Button>
+      <Button Grid.Column="6" Classes="tool" Width="48" VerticalAlignment="Stretch"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
               ToolTip.Tip="{x:Static res:Strings.MenuBlocklist}"
               AutomationProperties.Name="{x:Static res:Strings.MenuBlocklist}"
               Command="{Binding OpenBlocklistCommand}">
         <PathIcon Data="{StaticResource IconLock}" Width="18" Height="18" />
       </Button>
-      <Button Grid.Column="6" Classes="tool" Width="48" VerticalAlignment="Stretch"
+      <Button Grid.Column="8" Classes="tool" Width="48" VerticalAlignment="Stretch"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
               ToolTip.Tip="{x:Static res:Strings.MenuSettings}"
               AutomationProperties.Name="{x:Static res:Strings.MenuSettings}"
               Command="{Binding OpenSettingsCommand}">
         <PathIcon Data="{StaticResource IconSettings}" Width="18" Height="18" />
       </Button>
-      <Button Grid.Column="8" Classes="action" MinWidth="112" VerticalAlignment="Stretch"
+      <Button Grid.Column="10" Classes="action" MinWidth="112" VerticalAlignment="Stretch"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
               Command="{Binding PauseResumeCommand}">
         <StackPanel Orientation="Horizontal" Spacing="8">

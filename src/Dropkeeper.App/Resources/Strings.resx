@@ -16,6 +16,9 @@
   <data name="TrayResume" xml:space="preserve">
     <value>Retomar</value>
   </data>
+  <data name="TrayRefresh" xml:space="preserve">
+    <value>Atualizar cartas</value>
+  </data>
   <data name="TrayExit" xml:space="preserve">
     <value>Sair</value>
   </data>
@@ -102,6 +105,9 @@
   </data>
   <data name="RunNowTip" xml:space="preserve">
     <value>Rodar agora</value>
+  </data>
+  <data name="RefreshTip" xml:space="preserve">
+    <value>Atualizar cartas</value>
   </data>
   <data name="RunNowCancelTip" xml:space="preserve">
     <value>Voltar ao automático</value>

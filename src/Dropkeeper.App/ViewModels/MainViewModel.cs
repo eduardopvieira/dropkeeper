@@ -18,10 +18,18 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ISteamSession _session;
     private readonly CoverCache _covers;
     private readonly Dictionary<uint, GameRowViewModel> _rows = [];
+    private readonly TimeProvider _time;
 
-    public MainViewModel(Farmer farmer, ISteamSession session, CoverCache covers)
+    /// <summary>
+    /// After "Atualizar", the button waits this long: each refresh reads Steam's badge pages, and clicking
+    /// again and again could get those requests rate-limited.
+    /// </summary>
+    internal static readonly TimeSpan RefreshCooldown = TimeSpan.FromSeconds(30);
+
+    public MainViewModel(Farmer farmer, ISteamSession session, CoverCache covers, TimeProvider? time = null)
     {
         _farmer = farmer;
+        _time = time ?? TimeProvider.System;
         _session = session;
         _covers = covers;
         _farmer.Changed += Apply;
@@ -77,6 +85,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void PauseResume() => SetPaused(!IsPaused);
+
+    /// <summary>True while the badges are being read (the refresh icon spins).</summary>
+    [ObservableProperty]
+    public partial bool IsRefreshing { get; private set; }
+
+    /// <summary>
+    /// "Atualizar": reads every badge now, then stays disabled for <see cref="RefreshCooldown"/>. The command
+    /// runs until the cooldown ends, so it cannot start again before that.
+    /// </summary>
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        IsRefreshing = true;
+        try { await _farmer.RefreshAsync(); }
+        finally { IsRefreshing = false; }
+        await Task.Delay(RefreshCooldown, _time);
+    }
 
     [RelayCommand]
     private void RunNow(uint appId) => _farmer.RunNow(appId);

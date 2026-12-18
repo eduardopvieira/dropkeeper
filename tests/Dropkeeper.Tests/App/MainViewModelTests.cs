@@ -4,6 +4,7 @@ using Dropkeeper.App.ViewModels;
 using Dropkeeper.Core.Farming;
 using Dropkeeper.Core.Storage;
 using Dropkeeper.Tests.Fakes;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace Dropkeeper.Tests.App;
@@ -29,6 +30,40 @@ public sealed class MainViewModelTests : IDisposable
     {
         _cache.Dispose();
         TempDir.Delete(_dir);
+    }
+
+    [Fact]
+    public async Task Refresh_ReadsAllBadges_ThenWaitsBeforeAllowingAnother()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var time = new FakeTimeProvider();
+        var badges = new FakeBadgeSource(new GameState(10, "A", 3, 5));
+        var farmer = new Farmer(_session, badges, new SettingsStore(SettingsPath), time);
+        using var cts = new CancellationTokenSource();
+        var run = farmer.RunAsync(cts.Token);
+        await Until(() => badges.AllReads == 1, ct);
+        var vm = new MainViewModel(farmer, _session, _cache, time);
+
+        vm.RefreshCommand.Execute(null);
+
+        await Until(() => badges.AllReads == 2 && !vm.IsRefreshing, ct);
+        Assert.False(vm.RefreshCommand.CanExecute(null)); // cooling down
+
+        time.Advance(MainViewModel.RefreshCooldown);
+
+        await Until(() => vm.RefreshCommand.CanExecute(null), ct);
+        await cts.CancelAsync();
+        await run.WaitAsync(TimeSpan.FromSeconds(10), ct);
+    }
+
+    private static async Task Until(Func<bool> condition, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline) throw new TimeoutException("condition not reached");
+            await Task.Delay(10, ct);
+        }
     }
 
     private static FarmerSnapshot Snapshot(FarmerStatus status, params GameRow[] rows) =>

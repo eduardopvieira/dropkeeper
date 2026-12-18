@@ -305,6 +305,19 @@ public sealed class FarmerTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Refresh_ReadsAllAndKeepsRunNow()
+    {
+        await StartAsync();
+        await StepAsync(() => F.RunNow(30));
+
+        await F.RefreshAsync().WaitAsync(StepTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, _badges.AllReads);
+        Assert.Equal(new uint[] { 30 }, _session.LastDeclared);
+        Assert.True(F.Current.Games.Single(g => g.AppId == 30).IsRunNow);
+    }
+
+    [Fact]
     public async Task ApplySettings_ClearsRunNow()
     {
         await StartAsync();

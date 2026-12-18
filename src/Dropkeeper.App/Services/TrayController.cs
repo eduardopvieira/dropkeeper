@@ -8,7 +8,7 @@ using Tmds.DBus.Protocol;
 namespace Dropkeeper.App.Services;
 
 /// <summary>
-/// The tray icon and its menu: "Abrir", "Pausar"/"Continuar" and "Sair". The pause label follows the user's
+/// The tray icon and its menu: "Abrir", "Pausar"/"Retomar", "Atualizar" and "Sair". The pause label follows the user's
 /// own pause (<see cref="SetPaused"/>), not the Farmer status, where an error or an expired login outranks it.
 /// </summary>
 public sealed class TrayController : IDisposable
@@ -21,6 +21,7 @@ public sealed class TrayController : IDisposable
     public event Action? OpenRequested;
     public event Action? PauseRequested;
     public event Action? ResumeRequested;
+    public event Action? RefreshRequested;
     public event Action? ExitRequested;
 
     public TrayController(Application app, FarmerSnapshot initial)
@@ -29,10 +30,12 @@ public sealed class TrayController : IDisposable
         open.Click += (_, _) => OpenRequested?.Invoke();
         _pauseItem = new NativeMenuItem(Strings.TrayPause);
         _pauseItem.Click += (_, _) => (_paused ? ResumeRequested : PauseRequested)?.Invoke();
+        var refresh = new NativeMenuItem(Strings.TrayRefresh);
+        refresh.Click += (_, _) => RefreshRequested?.Invoke();
         var exit = new NativeMenuItem(Strings.TrayExit);
         exit.Click += (_, _) => ExitRequested?.Invoke();
 
-        _tray = new TrayIcon { Menu = [open, _pauseItem, new NativeMenuItemSeparator(), exit] };
+        _tray = new TrayIcon { Menu = [open, _pauseItem, refresh, new NativeMenuItemSeparator(), exit] };
         _tray.Clicked += (_, _) => OpenRequested?.Invoke();
         Update(initial);
         TrayIcon.SetIcons(app, [_tray]);
