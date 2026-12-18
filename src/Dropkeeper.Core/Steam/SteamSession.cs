@@ -33,7 +33,12 @@ public sealed class SteamSession : ISteamSession
 
     private readonly ITokenStore _store;
     private readonly ILogger _log;
-    private readonly SteamClient _client = new();
+    /// <summary>
+    /// TCP and WebSocket: many networks drop Steam's TCP port 27017, and WebSocket goes over 443 like the
+    /// Steam client. Needs SteamKit2 4.0 or later: 3.5's WebSocket teardown always threw on Disconnect
+    /// and left IsConnected stuck true (SteamRE/SteamKit#1656).
+    /// </summary>
+    private readonly SteamClient _client = new(SteamConfiguration.Create(c => c.WithProtocolTypes(ProtocolTypes.Tcp | ProtocolTypes.WebSocket)));
     private readonly CallbackManager _callbacks;
     private readonly SteamUser _user;
     private readonly SteamUnifiedMessages _unified;
@@ -77,6 +82,9 @@ public sealed class SteamSession : ISteamSession
     }
 
     public SessionStatus Status => _status;
+
+    /// <summary>The transports SteamKit may use.</summary>
+    internal ProtocolTypes ClientProtocols => _client.Configuration.ProtocolTypes;
 
     /// <summary>
     /// True after an approved QR login could not be saved (keychain locked or missing): the app stays

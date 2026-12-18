@@ -54,6 +54,19 @@ public class SteamSessionTests
     public void Qr_NotLoggedOn_UsesTheConnectionAsIs(bool connected, SessionStatus status) =>
         Assert.Equal(QrPreparation.None, SteamSession.PrepareQr(connected, status));
 
+    /// <summary>Networks that drop TCP 27017 still reach Steam over WebSocket (port 443).</summary>
+    [Fact]
+    public async Task Client_CanUseWebSocket()
+    {
+        await using var session = new SteamSession(new FailingStore(), NullLogger.Instance);
+        Assert.True(session.ClientProtocols.HasFlag(ProtocolTypes.WebSocket));
+    }
+
+    /// <summary>SteamKit2 3.5's WebSocket Disconnect threw (SteamRE/SteamKit#1656); 4.0 fixed it.</summary>
+    [Fact]
+    public void SteamKit_HasTheWebSocketTeardownFix() =>
+        Assert.True(typeof(SteamClient).Assembly.GetName().Version!.Major >= 4);
+
     private sealed class FailingStore : ITokenStore
     {
         public bool IsPersistent => true;

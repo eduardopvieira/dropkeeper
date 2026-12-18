@@ -32,8 +32,10 @@ Notas:
 
 ### 1. Login por QR funciona e o `badges` roda numa segunda execucao sem QR (retomada do token)
 
-- Resultado (OK / FALHOU):
-- Observacoes:
+- Resultado (OK / FALHOU): OK no login por QR (17/12/2026, WSL). Retomada sem QR ainda a verificar no Windows (WSL sem Secret Service).
+- Observacoes: a SteamKit2 3.5.0 quebrava ao desconectar por WebSocket (SteamRE/SteamKit#1656). Usar so TCP
+  nao resolve: nesta rede a porta 27017 nao responde na maioria dos servidores (WSL e Windows). Atualizado
+  para SteamKit2 4.0.0-Beta.3, que corrige o bug; login e saida limpos.
 
 ### 2. `badges` lista os mesmos jogos e quantidades de cartas do navegador
 
