@@ -48,9 +48,10 @@ Note (2026-12-17): the Dropkeeper session does not set a persona state, so the p
 status of the user's Steam client ("Online"), even with games declared. The card in item 4 dropped that way,
 so "In-game" is not a criterion: what counts is the hours going up.
 
-- Result (OK / FAILED):
-- Hours before / after:
-- Notes:
+- Result (OK / FAILED): OK (2026-12-17, through the app on Windows in multi mode, instead of the probe; confirmed by the user).
+- Hours before / after: multi from 21:42 with 31 games (36 with cards minus 5 blocked), "hours until cards drop" at 10 so every game stayed in multi.
+- Notes: cards dropped while farming together: 154 cards at 21:58, 151 at 22:12. The app was restarted at about 22:10
+  to install a new build; the hours kept counting on Steam's side.
 
 ### 4. `idle solo <ready game> 120`: at least one card drops
 
