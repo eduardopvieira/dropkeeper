@@ -17,3 +17,32 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test --configuration Release
+
+  # The packaging must keep working between releases: build the installer and check the Linux script.
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish
+        run: >
+          dotnet publish src/Dropkeeper.App -c Release -r win-x64
+          --self-contained -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish/win-x64
+      - name: Build installer
+        shell: pwsh
+        run: .github/scripts/build-installer.ps1 -Version 0.0.0-ci -SourceExe publish/win-x64/Dropkeeper.App.exe -OutDir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-ci
+          path: dist/*
+          retention-days: 7
+
+  install-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck install.sh

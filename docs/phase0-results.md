@@ -1,14 +1,14 @@
-# Fase 0: resultados do probe (GO/NO-GO)
+# Phase 0: probe results (GO/NO-GO)
 
-## Como rodar a Fase 0
+## How to run Phase 0
 
-Rode na raiz do repositorio, no WSL ou no Windows. Em todo shell novo:
+Run from the repository root, in WSL or on Windows. In every new shell:
 
 ```bash
 export PATH=$HOME/.dotnet:$PATH DOTNET_CLI_TELEMETRY_OPTOUT=1
 ```
 
-Comandos:
+Commands:
 
 ```bash
 dotnet run --project src/Dropkeeper.Probe -- login
@@ -17,56 +17,56 @@ dotnet run --project src/Dropkeeper.Probe -- idle multi 60
 dotnet run --project src/Dropkeeper.Probe -- idle solo <appid> 120
 ```
 
-Notas:
+Notes:
 
-- `login` mostra o QR no terminal; escaneie com o app Steam no celular. A senha nunca e pedida.
-- No WSL o Secret Service (`secret-tool`) pode nao existir. Nesse caso o probe avisa
-  "armazenamento de token NAO e persistente" e pede o QR a cada execucao; isso e aceitavel para o teste
-  (o item 1, retomada sem QR, so pode ser verificado onde o armazenamento e persistente, como no Windows).
-- `badges` grava o HTML cru em `probe-out/` (ignorado pelo git). Esses arquivos contem SteamID e nome do perfil:
-  nao os commite sem anonimizar (troque SteamID, nome, avatares). O probe ja mascara `sessionid` e `webapi_token`/JWTs com `***`; confira mesmo assim antes de commitar.
-- Ctrl+C limpa os jogos declarados e encerra a sessao antes de sair.
-- Cada linha do console tem timestamp. Tokens e cookies nunca sao impressos.
+- `login` shows the QR code in the terminal; scan it with the Steam app on your phone. The password is never asked for.
+- In WSL the Secret Service (`secret-tool`) may not exist. Then the probe warns
+  "token storage is NOT persistent" and asks for the QR on every run; that is acceptable for the test
+  (item 1, resuming without a QR, can only be checked where storage is persistent, such as on Windows).
+- `badges` writes the raw HTML to `probe-out/` (ignored by git). Those files contain the SteamID and profile name:
+  do not commit them without anonymizing (replace SteamID, name, avatars). The probe already masks `sessionid` and `webapi_token`/JWTs with `***`; check anyway before committing.
+- Ctrl+C clears the declared games and ends the session before exiting.
+- Every console line has a timestamp. Tokens and cookies are never printed.
 
 ## Checklist
 
-### 1. Login por QR funciona e o `badges` roda numa segunda execucao sem QR (retomada do token)
+### 1. QR login works, and `badges` runs on a second launch without a QR (token resume)
 
-- Resultado (OK / FALHOU): OK (17/12/2026, WSL com gnome-keyring + secret-tool): login por QR, token salvo, e o `badges` seguinte retomou sem QR.
-- Observacoes: a SteamKit2 3.5.0 quebrava ao desconectar por WebSocket (SteamRE/SteamKit#1656). Usar so TCP
-  nao resolve: nesta rede a porta 27017 nao responde na maioria dos servidores (WSL e Windows). Atualizado
-  para SteamKit2 4.0.0-Beta.3, que corrige o bug; login e saida limpos.
+- Result (OK / FAILED): OK (2026-12-17, WSL with gnome-keyring + secret-tool): QR login, token saved, and the next `badges` resumed without a QR.
+- Notes: SteamKit2 3.5.0 crashed when disconnecting over WebSocket (SteamRE/SteamKit#1656). Using TCP only
+  does not help: on this network port 27017 does not answer on most servers (WSL and Windows). Upgraded
+  to SteamKit2 4.0.0-Beta.3, which fixes the bug; login and exit are clean.
 
-### 2. `badges` lista os mesmos jogos e quantidades de cartas do navegador
+### 2. `badges` lists the same games and card counts as the browser
 
-- Resultado (OK / FALHOU): OK (17/12/2026). 65 linhas lidas (1 pagina), 36 jogos com cartas, 156 cartas; conferido por amostragem no navegador.
-- Diferencas encontradas: nenhuma. As linhas de evento (Winter Sale, Summer Collection, Steam Awards) aparecem com 0 cartas e sao ignoradas pelo planejador.
+- Result (OK / FAILED): OK (2026-12-17). 65 rows read (1 page), 36 games with cards, 156 cards; spot-checked in the browser.
+- Differences found: none. Event rows (Winter Sale, Summer Collection, Steam Awards) show 0 cards and are ignored by the planner.
 
-### 3. `idle multi 60`: o perfil mostra "Em jogo" e as horas dos jogos acumulando crescem cerca de 1 h
+### 3. `idle multi 60`: the profile shows "In-game" and the hours of the idling games grow by about 1 h
 
-Nota (17/12/2026): a sessao do Dropkeeper nao define status de persona, entao o perfil continua mostrando o
-status do cliente Steam do usuario ("Disponivel"), mesmo com jogos declarados. A carta do item 4 caiu assim,
-entao "Em jogo" nao e criterio: o que vale e as horas subirem.
+Note (2026-12-17): the Dropkeeper session does not set a persona state, so the profile keeps showing the
+status of the user's Steam client ("Online"), even with games declared. The card in item 4 dropped that way,
+so "In-game" is not a criterion: what counts is the hours going up.
 
-- Resultado (OK / FALHOU):
-- Horas antes / depois:
-- Observacoes:
+- Result (OK / FAILED):
+- Hours before / after:
+- Notes:
 
-### 4. `idle solo <jogo pronto> 120`: pelo menos uma carta cai
+### 4. `idle solo <ready game> 120`: at least one card drops
 
-- Resultado (OK / FALHOU): OK (17/12/2026, pelo app no Windows em modo solo, em vez do probe).
-- Jogo (appid): Sea of Thieves (1172620), 3,2 h jogadas no inicio.
-- Cartas antes / depois: 6 / 5 (uma carta caiu entre 21:21 e 21:27).
-- `NewItemsReceived` disparou? (sim / nao): nao (nenhuma releitura do jogo no log nesse intervalo). Seguir em frente: a releitura a cada 15 min cobre.
+- Result (OK / FAILED): OK (2026-12-17, through the app on Windows in solo mode, instead of the probe).
+- Game (appid): Sea of Thieves (1172620), 3.2 h played at the start.
+- Cards before / after: 6 / 5 (one card dropped between 21:21 and 21:27).
+- Did `NewItemsReceived` fire? (yes / no): no (no re-read of the game in the log during that window). Moving on: the re-read every 15 min covers it.
 
-### 5. Durante o `idle solo`, abrir um jogo real no PC mostra o aviso da Steam; ao confirmar, o probe loga `PlayingBlocked=true`; ao fechar o jogo, `false`
+### 5. During `idle solo`, opening a real game on the PC shows Steam's warning; on confirming, the probe logs `PlayingBlocked=true`; on closing the game, `false`
 
-- Resultado (OK / FALHOU):
-- Observacoes:
+- Result (OK / FAILED):
+- Notes:
 
 ## Gate
 
-Se o item 3 ou o 4 falhar, parar o plano e avisar (alternativa: abordagem B com processos Steamworks).
-Se o 4 passar mas `NewItemsReceived` nunca disparar, seguir em frente (o polling de 15 min cobre) e anotar aqui.
+If item 3 or 4 fails, stop the plan and report (alternative: approach B with Steamworks processes).
+If 4 passes but `NewItemsReceived` never fires, move on (the 15 min polling covers it) and note it here.
 
-- Decisao (GO / NO-GO):
+- Decision (GO / NO-GO):

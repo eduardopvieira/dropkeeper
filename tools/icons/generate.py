@@ -1,7 +1,8 @@
 """Draws the Dropkeeper icons (monogram D) without external libraries.
 
-Writes src/Dropkeeper.App/Assets/app.ico (16, 24, 32, 48, 64, 128, 256 px, PNG entries)
-and the tray icons tray-*.png (32 px). Run from the repository root:
+Writes src/Dropkeeper.App/Assets/app.ico (16, 24, 32, 48, 64, 128, 256 px, PNG entries),
+the tray icons tray-*.png (32 px) and packaging/linux/dropkeeper.png (256 px, the Linux menu icon).
+Run from the repository root:
 
     python3 tools/icons/generate.py
 
@@ -140,12 +141,16 @@ def ico(images):
 
 
 def main():
-    assets = Path(__file__).resolve().parents[2] / "src" / "Dropkeeper.App" / "Assets"
+    root = Path(__file__).resolve().parents[2]
+    assets = root / "src" / "Dropkeeper.App" / "Assets"
     sizes = (16, 24, 32, 48, 64, 128, 256)
     (assets / "app.ico").write_bytes(ico([(s, png(render(s, NAVY))) for s in sizes]))
     for name, color in TRAY.items():
         (assets / f"{name}.png").write_bytes(png(render(32, color)))
-    print("wrote app.ico and", ", ".join(TRAY))
+    linux = root / "packaging" / "linux"
+    linux.mkdir(parents=True, exist_ok=True)
+    (linux / "dropkeeper.png").write_bytes(png(render(256, NAVY)))
+    print("wrote app.ico, packaging/linux/dropkeeper.png and", ", ".join(TRAY))
 
 
 if __name__ == "__main__":

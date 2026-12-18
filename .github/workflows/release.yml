@@ -33,6 +33,12 @@ jobs:
           --self-contained -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -o publish/${{ matrix.rid }}
+      - name: Installer (Windows)
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: >
+          .github/scripts/build-installer.ps1 -Version "$("${{ github.ref_name }}".TrimStart('v'))"
+          -SourceExe publish/win-x64/Dropkeeper.App.exe -OutDir dist
       - name: Rename binary
         shell: bash
         run: |
@@ -40,6 +46,9 @@ jobs:
           mkdir -p dist
           mv "publish/${{ matrix.rid }}/Dropkeeper.App${{ matrix.ext }}" \
             "dist/Dropkeeper-${version}-${{ matrix.rid }}${{ matrix.ext }}"
+      - name: Menu icon (Linux)
+        if: matrix.rid == 'linux-x64'
+        run: cp packaging/linux/dropkeeper.png dist/Dropkeeper-icon.png
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dropkeeper-${{ matrix.rid }}
@@ -57,6 +66,9 @@ jobs:
           pattern: dropkeeper-*
           path: dist
           merge-multiple: true
+      - name: Version
+        id: v
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - name: SHA256SUMS
         working-directory: dist
         run: |
@@ -64,6 +76,20 @@ jobs:
           cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
+          generate_release_notes: true
+          body: |
+            ## Install
+
+            **Windows:** download `Dropkeeper-${{ steps.v.outputs.version }}-setup-win-x64.exe` and run it.
+            No administrator rights needed. A portable `.exe` is also attached.
+
+            **Linux (x86_64):**
+
+            ```
+            curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh | sh
+            ```
+
+            Check downloads against `SHA256SUMS.txt`. See the README for details.
           files: |
             dist/Dropkeeper-*
             dist/SHA256SUMS.txt
