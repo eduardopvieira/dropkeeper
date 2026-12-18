@@ -37,6 +37,13 @@ public sealed partial class GameRowViewModel : ObservableObject
 
     public string RunNowTip => IsRunNow ? Strings.RunNowCancelTip : Strings.RunNowTip;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HoursText))]
+    public partial double HoursPlayed { get; private set; }
+
+    /// <summary>"12.3 h played", in the UI language's number format.</summary>
+    public string HoursText => string.Format(Strings.HoursPlayedFormat, HoursPlayed);
+
     /// <summary>0..1: hours played toward the threshold.</summary>
     [ObservableProperty]
     public partial double HoursProgress { get; private set; }
@@ -68,5 +75,6 @@ public sealed partial class GameRowViewModel : ObservableObject
         State = row.State;
         IsRunNow = row.IsRunNow;
         HoursProgress = row.HoursProgress;
+        HoursPlayed = row.HoursPlayed;
     }
 }

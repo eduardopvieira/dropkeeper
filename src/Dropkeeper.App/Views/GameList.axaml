@@ -24,11 +24,16 @@
             <Image Source="{Binding CoverPath, Converter={x:Static conv:CoverPathToBitmapConverter.Instance}}"
                    Stretch="UniformToFill" />
           </Border>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-            <ProgressBar IsVisible="{Binding ShowProgress}" Height="5" MinHeight="5" MinWidth="0"
-                         CornerRadius="3" Minimum="0" Maximum="1" Value="{Binding HoursProgress}"
-                         Foreground="{DynamicResource AccentAccum}" Background="{DynamicResource Track}" />
+            <!-- Hours played, with the bar toward the threshold beside it while the game idles. -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <TextBlock Text="{Binding HoursText}" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
+              <ProgressBar Grid.Column="1" IsVisible="{Binding ShowProgress}" Height="5" MinHeight="5" MinWidth="0"
+                           VerticalAlignment="Center" CornerRadius="3" Minimum="0" Maximum="1"
+                           Value="{Binding HoursProgress}"
+                           Foreground="{DynamicResource AccentAccum}" Background="{DynamicResource Track}" />
+            </Grid>
           </StackPanel>
           <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="10" Padding="7,2"
                   Background="{Binding StateBrushKey, Converter={x:Static conv:ThemeBrushConverter.Instance}, ConverterParameter=Soft}">

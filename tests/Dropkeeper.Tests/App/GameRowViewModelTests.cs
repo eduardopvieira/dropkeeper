@@ -26,4 +26,14 @@ public sealed class GameRowViewModelTests
         Assert.Equal(Strings.GlyphRunNow, vm.RunNowGlyph);
         Assert.Equal(Strings.RunNowTip, vm.RunNowTip);
     }
+
+    [Fact]
+    public void Hours_ShownWithOneDecimal_AndFollowUpdates()
+    {
+        var vm = new GameRowViewModel(new GameRow(1, "A", 3, 12.34, GameRowState.Queued, 1));
+        Assert.Equal("12.3 h played", vm.HoursText);
+
+        vm.Update(new GameRow(1, "A", 3, 0, GameRowState.Queued, 0));
+        Assert.Equal("0 h played", vm.HoursText);
+    }
 }

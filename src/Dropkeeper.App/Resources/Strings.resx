@@ -229,4 +229,7 @@
   <data name="SettingsLanguageHint" xml:space="preserve">
     <value>Takes effect the next time Dropkeeper starts.</value>
   </data>
+  <data name="HoursPlayedFormat" xml:space="preserve">
+    <value>{0:0.#} h played</value>
+  </data>
 </root>
