@@ -44,16 +44,20 @@ Notas:
 
 ### 3. `idle multi 60`: o perfil mostra "Em jogo" e as horas dos jogos acumulando crescem cerca de 1 h
 
+Nota (17/12/2026): a sessao do Dropkeeper nao define status de persona, entao o perfil continua mostrando o
+status do cliente Steam do usuario ("Disponivel"), mesmo com jogos declarados. A carta do item 4 caiu assim,
+entao "Em jogo" nao e criterio: o que vale e as horas subirem.
+
 - Resultado (OK / FALHOU):
 - Horas antes / depois:
 - Observacoes:
 
 ### 4. `idle solo <jogo pronto> 120`: pelo menos uma carta cai
 
-- Resultado (OK / FALHOU):
-- Jogo (appid):
-- Cartas antes / depois:
-- `NewItemsReceived` disparou? (sim / nao):
+- Resultado (OK / FALHOU): OK (17/12/2026, pelo app no Windows em modo solo, em vez do probe).
+- Jogo (appid): Sea of Thieves (1172620), 3,2 h jogadas no inicio.
+- Cartas antes / depois: 6 / 5 (uma carta caiu entre 21:21 e 21:27).
+- `NewItemsReceived` disparou? (sim / nao): nao (nenhuma releitura do jogo no log nesse intervalo). Seguir em frente: a releitura a cada 15 min cobre.
 
 ### 5. Durante o `idle solo`, abrir um jogo real no PC mostra o aviso da Steam; ao confirmar, o probe loga `PlayingBlocked=true`; ao fechar o jogo, `false`
 
