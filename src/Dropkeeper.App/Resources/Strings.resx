@@ -256,4 +256,28 @@
   <data name="SettingsCheckUpdates" xml:space="preserve">
     <value>Check for new versions (once a day, on GitHub)</value>
   </data>
+  <data name="NotifyCardOne" xml:space="preserve">
+    <value>New card: {0}</value>
+  </data>
+  <data name="NotifyCardsMany" xml:space="preserve">
+    <value>{0} new cards: {1}</value>
+  </data>
+  <data name="NotifyCardsAndMore" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
+  <data name="SettingsNotifyCards" xml:space="preserve">
+    <value>Notify when a card drops</value>
+  </data>
+  <data name="RefreshCooldownTip" xml:space="preserve">
+    <value>Wait {0} s to refresh again</value>
+  </data>
+  <data name="RefreshNoticeNone" xml:space="preserve">
+    <value>Collection updated: no new cards since the last update</value>
+  </data>
+  <data name="RefreshNoticeOne" xml:space="preserve">
+    <value>Collection updated: 1 card received since the last update</value>
+  </data>
+  <data name="RefreshNoticeMany" xml:space="preserve">
+    <value>Collection updated: {0} cards received since the last update</value>
+  </data>
 </root>

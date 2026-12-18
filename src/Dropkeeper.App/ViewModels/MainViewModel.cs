@@ -26,6 +26,14 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     internal static readonly TimeSpan RefreshCooldown = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long the "collection updated" notice stays on screen.</summary>
+    internal static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(6);
+
+    private readonly CardDropTracker _drops = new();
+    private readonly object _dropsGate = new();
+    private int _cardsSinceRefresh;
+    private int _noticeVersion;
+
     public MainViewModel(Farmer farmer, ISteamSession session, CoverCache covers, TimeProvider? time = null)
     {
         _farmer = farmer;
@@ -90,9 +98,29 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsRefreshing { get; private set; }
 
+    /// <summary>True while the button waits out <see cref="RefreshCooldown"/>; it shows the seconds left.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RefreshTip))]
+    public partial bool IsCoolingDown { get; private set; }
+
+    /// <summary>Seconds left of the cooldown, as the button's text.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RefreshTip))]
+    public partial string CooldownText { get; private set; } = "";
+
+    public string RefreshTip => IsCoolingDown ? string.Format(Strings.RefreshCooldownTip, CooldownText) : Strings.RefreshTip;
+
+    /// <summary>The "collection updated" notice that slides in from the top; null when none is showing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNoticeVisible))]
+    public partial string? NoticeText { get; private set; }
+
+    public bool IsNoticeVisible => NoticeText is not null;
+
     /// <summary>
-    /// "Atualizar": reads every badge now, then stays disabled for <see cref="RefreshCooldown"/>. The command
-    /// runs until the cooldown ends, so it cannot start again before that.
+    /// "Atualizar": reads every badge now and says what came in, then stays disabled for
+    /// <see cref="RefreshCooldown"/> counting the seconds down. The command runs until the cooldown ends, so it
+    /// cannot start again before that.
     /// </summary>
     [RelayCommand]
     private async Task RefreshAsync()
@@ -100,7 +128,51 @@ public sealed partial class MainViewModel : ObservableObject
         IsRefreshing = true;
         try { await _farmer.RefreshAsync(); }
         finally { IsRefreshing = false; }
-        await Task.Delay(RefreshCooldown, _time);
+        ShowRefreshNotice();
+
+        IsCoolingDown = true;
+        try
+        {
+            for (var left = (int)RefreshCooldown.TotalSeconds; left > 0; left--)
+            {
+                CooldownText = left.ToString();
+                await Task.Delay(TimeSpan.FromSeconds(1), _time);
+            }
+        }
+        finally
+        {
+            IsCoolingDown = false;
+            CooldownText = "";
+        }
+    }
+
+    /// <summary>
+    /// Tells how many cards came in since the last "Atualizar" (or since the app opened), unless the read left the
+    /// Farmer without a trustworthy list (then the status already says what is wrong).
+    /// </summary>
+    private void ShowRefreshNotice()
+    {
+        int cards;
+        lock (_dropsGate)
+        {
+            cards = _cardsSinceRefresh;
+            _cardsSinceRefresh = 0;
+        }
+        if (_farmer.Current.Status is FarmerStatus.Connecting or FarmerStatus.NeedsLogin or FarmerStatus.Error) return;
+
+        NoticeText = cards switch
+        {
+            0 => Strings.RefreshNoticeNone,
+            1 => Strings.RefreshNoticeOne,
+            _ => string.Format(Strings.RefreshNoticeMany, cards),
+        };
+        _ = HideNoticeLaterAsync(++_noticeVersion);
+    }
+
+    private async Task HideNoticeLaterAsync(int version)
+    {
+        await Task.Delay(NoticeDuration, _time);
+        if (version == _noticeVersion) NoticeText = null; // a newer notice keeps its own time
     }
 
     /// <summary>The mode in use: from the Farmer's snapshots, or the user's click until the next one.</summary>
@@ -225,6 +297,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     internal void Apply(FarmerSnapshot snapshot)
     {
+        var dropped = _drops.Observe(snapshot).Sum(d => d.Cards);
+        if (dropped > 0)
+            lock (_dropsGate) _cardsSinceRefresh += dropped;
         (StatusText, StatusBrushKey) = snapshot.Status switch
         {
             FarmerStatus.Farming => (Strings.StatusFarming, "Accent"),

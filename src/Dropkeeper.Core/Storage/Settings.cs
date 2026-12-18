@@ -24,6 +24,9 @@ public sealed class Settings
     /// <summary>UI language: "en" (default) or "pt-BR". Read once at startup.</summary>
     public string Language { get; set; } = "en";
 
+    /// <summary>Show a desktop notification when a card drops.</summary>
+    public bool NotifyCardDrops { get; set; } = true;
+
     /// <summary>Look for a newer release on GitHub once a day.</summary>
     public bool CheckForUpdates { get; set; } = true;
 
