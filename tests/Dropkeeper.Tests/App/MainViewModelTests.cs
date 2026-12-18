@@ -46,11 +46,9 @@ public sealed class MainViewModelTests : IDisposable
 
         vm.RefreshCommand.Execute(null);
 
-        await Until(() => badges.AllReads == 2 && !vm.IsRefreshing, ct);
+        // The cooldown starts a moment after the read ends, so wait for it instead of assuming it is already on.
+        await Until(() => badges.AllReads == 2 && !vm.IsRefreshing && vm.IsCoolingDown && vm.CooldownText == "30", ct);
         Assert.False(vm.RefreshCommand.CanExecute(null)); // cooling down
-
-        Assert.True(vm.IsCoolingDown);
-        Assert.Equal("30", vm.CooldownText);
         Assert.Contains("30", vm.RefreshTip);
 
         // The cooldown counts down one second at a time.
